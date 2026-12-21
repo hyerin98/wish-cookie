@@ -69,7 +69,8 @@ export function fitText(str, frame, S, sdfAt) {
     for (let size = 170; size >= 30; size -= 6) {
       if (best && size * penalty(n) <= best.score) break;
       ictx.font = `700 ${size}px ${FONT_ICING}`;
-      const ws = lines.map((l) => ictx.measureText(l).width + size * 0.16), lh = size * 1.08;
+      ictx.letterSpacing = (size * 0.08).toFixed(1) + 'px';
+      const ws = lines.map((l) => ictx.measureText(l).width + size * 0.05), lh = size * 1.18;
       const H = lines.length * lh;
       const margin = 0.035 + size * px2w * 0.05; // 테두리 경사면에 걸치지 않게 살짝 안쪽으로
       const fits = (cx, cy) => {
@@ -94,12 +95,15 @@ export async function drawText(str, col, frame, S, sdfAt) {
   const { size, lines } = f;
   ictx.font = `700 ${size}px ${FONT_ICING}`;
   ictx.textAlign = 'center'; ictx.textBaseline = 'middle'; ictx.lineJoin = 'round'; ictx.globalAlpha = 1;
-  const lh = size * 1.08, top = f.cy - (lines.length - 1) * lh / 2;
+  // 획끼리 뭉치지 않게: 테두리 덧칠은 아주 얇게, 글자·줄 간격은 넉넉히 (아이싱은 굽거나 볼록해지면서 조금 퍼져요)
+  ictx.letterSpacing = (size * 0.08).toFixed(1) + 'px';
+  const lh = size * 1.18, top = f.cy - (lines.length - 1) * lh / 2;
   lines.forEach((l, i) => {
     const y = top + i * lh;
-    ictx.strokeStyle = col; ictx.lineWidth = size * 0.16; ictx.strokeText(l, f.cx, y);
+    ictx.strokeStyle = col; ictx.lineWidth = size * 0.035; ictx.strokeText(l, f.cx, y);
     ictx.fillStyle = col; ictx.fillText(l, f.cx, y);
   });
+  ictx.letterSpacing = '0px';
 }
 export async function replay(list, frame, S, sdfAt) {
   ictx.clearRect(0, 0, TW, TW);
