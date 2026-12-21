@@ -196,11 +196,13 @@ export function show(s) {
     flow.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { st.ink = +b.dataset.c; flow.querySelectorAll('[data-c]').forEach((x) => x.classList.toggle('on', x === b)); });
     flow.querySelectorAll('[data-b]').forEach((b) => b.onclick = () => { st.brush = +b.dataset.b; flow.querySelectorAll('[data-b]').forEach((x) => x.classList.toggle('on', x === b)); });
     $('addt').onclick = async () => {
+      $('word').blur(); // 조합 중인 글자를 먼저 확정
       const v = $('word').value.trim(); if (!v) return; $('word').value = '';
       snapshot(); st.ops.push({ t: 'x', c: st.ink, s: v });
       await drawText(v, INKS[st.ink][1], ck.frame, ck.S, sdfAtPx); refresh(); meter();
     };
-    $('word').onkeydown = (e) => { if (e.key === 'Enter') $('addt').click(); };
+    // 한글 입력 중(조합 중) Enter는 무시: 안 그러면 마지막 글자(예: '용')가 한 번 더 올라가요
+    $('word').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); $('addt').click(); } };
     $('undo').onclick = () => { if (undo()) { refresh(); meter(); } };
     $('clr').onclick = () => { snapshot(); st.ops.push({ t: 'clr' }); ictx.clearRect(0, 0, TW, TW); refresh(); meter(); };
     $('prev').onclick = () => show('shape');
