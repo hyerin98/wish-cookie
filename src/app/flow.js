@@ -15,6 +15,7 @@ import { encode, decode, clean, LINK_WARN } from './share.js';
 import { startMic, stopMic, micBlow, micState, micSupported } from './mic.js';
 import { layout } from './layout.js';
 import { I } from '../ui/icons.js';
+import { sfx, setMuted, isMuted, setDuck } from '../fx/audio.js';
 import { A, B, bakers, say, cheer, wave, clap, hop, placeOnTray, placeAtOven, tapBaker, hush, fitTray, updateBakers, trayTarget, OVEN_SPOT, CARRY, faceTray } from '../scene/bakers.js';
 import { TABLE_Y } from '../scene/kitchen.js';
 
@@ -22,6 +23,12 @@ cookie.position.y = -0.024; cookieMount.add(cookie);
 cookie.add(sugar, drops); tray.add(crumbs); scene.add(steam);
 
 const flow = $('flow'), panel = $('panel'), header = document.querySelector('.top');
+// 소리 버튼 + 버튼 누를 때 톡
+{
+  const sb = document.getElementById('snd');
+  if (sb) { sb.classList.toggle('off', isMuted()); sb.onclick = () => { setMuted(!isMuted()); sb.classList.toggle('off', isMuted()); }; }
+  document.addEventListener('click', (e) => { if (e.target.closest?.('.btn, [data-k], [data-c], [data-b]')) sfx('tap'); });
+}
 export const S = { step: 'boot', mode: 'send', shapeKey: 'person', letter: { m: '', to: '', fr: '' }, link: '', data: null, previewing: false, heat: 0, steamOn: 0, held: false, blowPow: 0, dirty: false, pending: false, lastFull: 0 };
 
 const setTitle = (s) => { $('title').textContent = s; };
@@ -37,16 +44,16 @@ const slipGeo = new THREE.PlaneGeometry(1.9, 0.6, 24, 1);
 const slip = mesh(slipGeo, new THREE.MeshStandardMaterial({ map: slipT, roughness: 0.85, side: THREE.DoubleSide }), tray);
 slip.visible = false;
 async function paintSlip(msg) {
-  try { await Promise.all([document.fonts.load('700 40px Gaegu'), document.fonts.load('600 34px Fredoka')]); } catch (e) { /* 기본 글꼴 */ }
+  try { await Promise.all([document.fonts.load('700 40px Gaegu'), document.fonts.load('700 34px Gaegu')]); } catch (e) { /* 기본 글꼴 */ }
   const g = slipC.getContext('2d');
   g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 1024, 320);
   const r = seeded(3); for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(140,110,70,${r() * 0.05})`; g.fillRect(r() * 1024, r() * 320, 2, 1); }
   g.strokeStyle = 'rgba(142,36,48,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(60, 236); g.lineTo(964, 236); g.stroke();
-  g.fillStyle = '#8e2430'; g.font = '600 34px Fredoka, Jua, sans-serif'; g.textAlign = 'center'; g.fillText('a wish for you', 512, 62);
+  g.fillStyle = '#8e2430'; g.font = '700 40px Gaegu, sans-serif'; g.textAlign = 'center'; g.fillText('a wish for you', 512, 62);
   g.fillStyle = '#2e211b'; g.textBaseline = 'middle';
   let size = 76; const t = msg.length > 26 ? msg.slice(0, 25) + '…' : msg;
-  size = 84; g.font = `700 ${size}px Gaegu, Jua, sans-serif`;
-  while (g.measureText(t).width > 900 && size > 30) { size -= 4; g.font = `700 ${size}px Gaegu, Jua, sans-serif`; }
+  size = 84; g.font = `700 ${size}px Gaegu, sans-serif`;
+  while (g.measureText(t).width > 900 && size > 30) { size -= 4; g.font = `700 ${size}px Gaegu, sans-serif`; }
   g.fillText(t, 512, 168); slipT.needsUpdate = true;
 }
 
@@ -81,7 +88,7 @@ canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   const p = [Math.round(h.uv.x * TW), Math.round((1 - h.uv.y) * TW)];
   snapshot(); curOp = { t: 's', c: st.ink, w: st.brush, p: [...p] }; st.ops.push(curOp);
-  seg(p, [p[0] + 0.1, p[1]], INKS[st.ink][1], st.brush);
+  seg(p, [p[0] + 0.1, p[1]], INKS[st.ink][1], st.brush); sfx('ink');
   drawing = true; last = p; S.dirty = true; canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -92,7 +99,7 @@ canvas.addEventListener('pointermove', (e) => {
     const h = hitCookie(ev); if (!h) continue;
     const p = [Math.round(h.uv.x * TW), Math.round((1 - h.uv.y) * TW)];
     if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 3) continue;
-    seg(last, p, INKS[st.ink][1], st.brush); curOp.p.push(...p); last = p; S.dirty = true;
+    seg(last, p, INKS[st.ink][1], st.brush); curOp.p.push(...p); last = p; S.dirty = true; sfx('ink');
   }
 });
 function endDraw() {
@@ -161,6 +168,8 @@ export function show(s) {
   dispatchEvent(new Event('wc:step'));
   const prev = S.step;
   S.step = s; busy(false); canvas.classList.toggle('pen', s === 'write');
+  setDuck(s === 'cool' ? 0.08 : 1); // 후~ 불 땐 음악을 거의 줄여서 마이크가 헷갈리지 않게
+  if (s === 'sent' || s === 'letterOpen') sfx('sparkle');
   talk(s, prev); canvas.classList.toggle('tap', s === 'crack');
   header.classList.remove('hide');
   if (s === 'shape') {
@@ -286,17 +295,17 @@ async function slideOut(v) {
 const OVEN_FRONT_Z = -2.15;
 const carryPos = () => bakers.forEach((b) => b.root.position.set((b.kind ? 1 : -1) * CARRY.x, TABLE_Y, tray.position.z + CARRY.dz));
 async function carryWalk(z0, z1, ms) {
-  // 한 걸음씩 가다 서다 (걸음마다 쟁반이 살짝 출렁)
-  const n = Math.max(3, Math.round(Math.abs(z1 - z0) / 0.5));
+  // 천천히 출발해서 일정하게 걷다가 살며시 멈춰요. 걸음은 실제 이동 거리로 bakers.js가 맞추고,
+  // 쟁반은 걸음에 맞춰 아주 살짝만 출렁여요
   await tween(ms, (k) => {
-    const s = k * n, i = Math.floor(s), f = s - i;
-    const e = Math.min(1, (i + ease(Math.min(1, f * 1.25))) / n);
+    const e = k < 0.2 ? 3.125 * k * k : k > 0.8 ? 1 - 3.125 * (1 - k) * (1 - k) : 0.125 + (k - 0.2) * 1.25;
     tray.position.z = z0 + (z1 - z0) * e;
-    tray.position.y = CARRY.y + Math.sin(Math.min(1, f * 1.25) * Math.PI) * 0.018;
-    tray.rotation.z = Math.sin(s * Math.PI) * 0.012;
+    const ph = A.side ?? 0;
+    tray.position.y = CARRY.y + Math.abs(Math.sin(ph)) * 0.012;
+    tray.rotation.z = Math.sin(ph) * 0.008;
     carryPos();
   });
-  tray.rotation.z = 0;
+  tray.rotation.z = 0; tray.position.y = CARRY.y;
 }
 async function carryIn() {
   view('shape'); hush();
@@ -318,7 +327,7 @@ async function carryIn() {
   bakers.forEach((b) => { b.goal.effort = 0.35; });
   view('oven');
   say(A, '영차, 영차!', 2000);
-  await carryWalk(tray.position.z, OVEN_FRONT_Z - CARRY.dz, 3000);
+  await carryWalk(tray.position.z, OVEN_FRONT_Z - CARRY.dz, 3200);
   // 쏙! 오븐 안으로 밀어 넣기
   say(B, '쏙!', 1200);
   bakers.forEach((b) => { b.goal.push = 0.7; b.goal.effort = 1; });
@@ -350,7 +359,7 @@ async function carryOut(v) {
   });
   view(v);
   bakers.forEach((b) => { b.goal.effort = 0.35; });
-  await carryWalk(tray.position.z, 0, 2800);
+  await carryWalk(tray.position.z, 0, 3000);
   // 살살 내려놓기
   bakers.forEach((b) => { b.goal.crouch = 1; b.goal.effort = 0.8; });
   await tween(750, (k) => { const e = ease(k); tray.position.y = CARRY.y * (1 - e); bakers.forEach((b) => { b.reach = 2.4 - 1.8 * e; }); });
@@ -388,7 +397,7 @@ async function bakeSend() {
     if (now - lastR > 70 || k >= 1) { lastR = now; refresh(); pushGrids(true); }
   });
   uMelt.value = 0;
-  setTitle('띵!'); setStatus('다 구워졌어요'); rig.shake = 0.5;
+  setTitle('띵!'); setStatus('다 구워졌어요'); rig.shake = 0.5; sfx('ding');
   bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.3; cheer(b, 1200); }); say(B, '띵! 완성이다!', 1800);
   ovenHeat(0);
   await wait(650);
@@ -445,7 +454,9 @@ async function crack() {
   await wait(90);
   if (pileClear) renderer.compute(pileClear);
   renderer.compute(crumbInit); crumbs.visible = true; crumbs.castShadow = true; drops.visible = false;
-  rig.shake = 0.8; setContactShadow(0.35);
+  rig.shake = 0.5; setContactShadow(0.35); sfx('crack');
+  // 갓 쪼갠 속에서 따끈한 김이 한 번 훅 올라와요
+  S.steamOn = 1.6; tween(1800, (k) => { S.steamOn = 1.6 * (1 - k); });
   bakers.forEach((b) => cheer(b, 1400));
   slip.visible = true;
   tween(1600, (k) => {

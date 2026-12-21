@@ -13,7 +13,7 @@ const cdnFonts = {
   name: 'cdn-fonts',
   transformIndexHtml(html) {
     if (process.env.VITE_FONTS !== 'cdn') return html;
-    return html.replace('</head>', '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Gaegu:wght@400;700&family=Jua&display=swap" rel="stylesheet">\n</head>');
+    return html.replace('</head>', '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" rel="stylesheet">\n</head>');
   }
 };
 

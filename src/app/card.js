@@ -12,7 +12,7 @@ let cardCanvas = null, downloads = null;
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then((d) => { downloads = d; }).catch(() => {});
 
 export async function openCard(S) {
-  try { await Promise.all([document.fonts.load('60px Jua'), document.fonts.load('600 60px Fredoka')]); } catch (e) { /* 기본 글꼴 */ }
+  try { await Promise.all([document.fonts.load('700 60px Gaegu')]); } catch (e) { /* 기본 글꼴 */ }
   const W = 1080, H = 1350, c = cvs(W, H), g = c.getContext('2d');
   // 3D 촬영 (다음 프레임 안에서)
   await captureFrame(() => {
@@ -40,10 +40,10 @@ export async function openCard(S) {
   gr = g.createLinearGradient(0, H - 380, 0, H); gr.addColorStop(0, 'rgba(18,12,10,0)'); gr.addColorStop(1, 'rgba(18,12,10,.86)');
   g.fillStyle = gr; g.fillRect(0, H - 380, W, 380);
   g.textBaseline = 'alphabetic';
-  g.fillStyle = '#ead19a'; g.font = '600 54px Fredoka, Jua, sans-serif'; g.fillText('Wish Cookie', 72, 118);
-  g.fillStyle = '#f6ebd9'; g.font = '80px Jua, sans-serif';
+  g.fillStyle = '#ead19a'; g.font = '700 60px Gaegu, sans-serif'; g.fillText('Wish Cookie', 72, 118);
+  g.fillStyle = '#f6ebd9'; g.font = '700 88px Gaegu, sans-serif';
   g.fillText(S.letter.to ? `To. ${S.letter.to}` : 'Merry Christmas', 72, H - 128);
-  g.textAlign = 'right'; g.font = '38px Jua, sans-serif'; g.fillStyle = '#ead19a';
+  g.textAlign = 'right'; g.font = '700 42px Gaegu, sans-serif'; g.fillStyle = '#ead19a';
   g.fillText(S.letter.fr ? `From. ${S.letter.fr}` : '', W - 72, H - 132);
   g.strokeStyle = 'rgba(234,209,154,.5)'; g.lineWidth = 2; g.strokeRect(36, 36, W - 72, H - 72);
   cardCanvas = c; $('png').src = c.toDataURL('image/jpeg', 0.92);

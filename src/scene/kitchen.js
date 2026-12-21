@@ -231,7 +231,7 @@ export let candleLight, flame;
   const sackT = fontTex(cvs(512, 256), (x) => {
     const r = seeded(11); x.fillStyle = '#e9dcc3'; x.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 4000; i++) { x.fillStyle = `rgba(120,95,60,${r() * 0.06})`; x.fillRect(r() * 512, r() * 256, 2, 1); }
-    x.fillStyle = '#7a1c27'; x.font = '600 54px Fredoka, sans-serif'; x.textAlign = 'center'; x.fillText('FLOUR', 256 + 128, 150);
+    x.fillStyle = '#7a1c27'; x.font = '700 60px Gaegu, sans-serif'; x.textAlign = 'center'; x.fillText('FLOUR', 256 + 128, 150);
     x.fillStyle = 'rgba(122,28,39,.8)'; x.fillRect(256 + 40, 170, 176, 3);
   });
   const sack = mesh(geo, new THREE.MeshStandardMaterial({ map: sackT, roughness: 0.95 }), g);

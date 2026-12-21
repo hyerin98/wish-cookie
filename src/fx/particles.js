@@ -220,10 +220,10 @@ const pile = Q.pile ? instancedArray(PG * PG, 'uint').toAtomic() : null;
 export const crumbU = { top: uniform(0.3), len: uniform(2) };
 export const crumbInit = Fn(() => {
   const fi = instanceIndex.toFloat();
-  // 쪼개진 선을 따라 생기고, 양옆으로 튀어요
-  cPos.element(instanceIndex).assign(vec4(hash(fi).sub(0.5).mul(0.24), crumbU.top.mul(hash(fi.add(3)).mul(0.6).add(0.3)), hash(fi.add(7)).sub(0.5).mul(crumbU.len), 0));
+  // 갈라진 선 바로 위에서 생겨서, 양옆으로 살짝 굴러 떨어져 쿠키 곁에 자리 잡아요
+  cPos.element(instanceIndex).assign(vec4(hash(fi).sub(0.5).mul(0.1), crumbU.top.mul(hash(fi.add(3)).mul(0.5).add(0.45)), hash(fi.add(7)).sub(0.5).mul(crumbU.len), 0));
   const side = select(hash(fi.add(29)).greaterThan(0.5), float(1), float(-1));
-  cVel.element(instanceIndex).assign(vec4(side.mul(hash(fi.add(11)).mul(1.4).add(0.2)), hash(fi.add(13)).mul(2.2).add(0.5), hash(fi.add(19)).sub(0.5).mul(1.2), 0));
+  cVel.element(instanceIndex).assign(vec4(side.mul(hash(fi.add(11)).mul(0.45).add(0.12)), hash(fi.add(13)).mul(0.7).add(0.2), hash(fi.add(19)).sub(0.5).mul(0.3), 0));
 })().compute(NC);
 export const pileClear = pile ? Fn(() => { atomicStore(pile.element(instanceIndex), uint(0)); })().compute(PG * PG) : null;
 export const crumbUpdate = Fn(() => {
@@ -252,7 +252,7 @@ export const crumbUpdate = Fn(() => {
   const fi = instanceIndex.toFloat();
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85 });
   // 크기·모양 제각각 (납작하거나 길쭉한 조각), 색은 속살~겉면 사이
-  const size = hash(fi.add(23)).pow(3.0).mul(0.026).add(0.004);
+  const size = hash(fi.add(23)).pow(2.0).mul(0.02).add(0.009);
   const stretch = vec3(hash(fi.add(41)).mul(0.9).add(0.6), hash(fi.add(43)).mul(0.5).add(0.45), hash(fi.add(47)).mul(0.9).add(0.6));
   m.positionNode = positionLocal.mul(stretch).mul(size).add(cPos.element(instanceIndex).xyz);
   m.colorNode = mix(color('#e9c48d'), color('#b5733a'), hash(fi.add(53)));

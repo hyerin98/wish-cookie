@@ -5,6 +5,7 @@ import { scene, camera, canvas } from '../core/renderer.js';
 import { reduceMotion } from '../core/env.js';
 import { tray } from './tray.js';
 import { TABLE_Y } from './kitchen.js';
+import { sfx } from '../fx/audio.js';
 
 // ---------------------------------------------------------------
 // 미니어처 진저브레드 제빵사 두 명 (전부 코드로 만든 3D)
@@ -180,7 +181,10 @@ function bubbleEl(b) {
 export function say(b, text, ms = 2600) {
   const el = bubbleEl(b);
   el.firstChild.textContent = text;
-  el.classList.remove('on'); b.bw = el.offsetWidth; b.bh = el.offsetHeight; el.classList.add('on');
+  // 크기를 재고, 캐릭터 머리 위 자리를 먼저 잡은 다음 그 자리에서 페이드인 (다른 데서 날아오지 않게)
+  el.classList.remove('on'); b.bw = el.offsetWidth; b.bh = el.offsetHeight;
+  b.bubOff = undefined; placeBubble(b, true);
+  if (!b.bubOff) { el.classList.add('on'); sfx('talk', b.kind); }
   b.goal.talk = 1; clearTimeout(b.sayT); clearTimeout(b.talkT);
   b.talkT = setTimeout(() => { b.goal.talk = 0; }, Math.min(ms, 1400));
   if (ms > 0) b.sayT = setTimeout(() => el.classList.remove('on'), ms);
@@ -215,14 +219,11 @@ const head = new THREE.Vector3(), wp = new THREE.Vector3(), cr = { l: 0, t: 0, w
 // 화면 크기는 바뀔 때만 다시 재요 (매 프레임 레이아웃 읽기 → 끊김 원인)
 const remeasure = () => { cr.ok = false; };
 addEventListener('resize', remeasure); addEventListener('orientationchange', remeasure);
-const STRIDE = 0.075; // 한 걸음(캐릭터 좌표): 이동한 거리만큼만 다리가 움직여요
+const STRIDE = 0.24; // 한 걸음(캐릭터 좌표): 이동한 거리만큼만 다리가 움직여요. 너무 작으면 종종걸음처럼 촘촘해 보여요
 export function updateBakers(dt, t, wind = 0) {
   const f = 1 - Math.exp(-dt * 9);
   cr.age = (cr.age || 0) + dt; if (cr.age > 0.5) { cr.age = 0; cr.ok = false; }
-  if (!cr.ok) {
-    const r = canvas.getBoundingClientRect(), a = app.getBoundingClientRect();
-    cr.l = r.left - a.left; cr.t = r.top - a.top; cr.w = r.width; cr.h = r.height; cr.W = a.width; cr.ok = true;
-  }
+  if (!cr.ok) measureCr();
   for (const b of bakers) {
     const p = b.pose, g = b.goal; g.brace = wind;
     // 실제 이동 → 걸음 (앞뒤/옆 성분 분리)
@@ -237,7 +238,7 @@ export function updateBakers(dt, t, wind = 0) {
     }
     b.seen = true;
     const spd = Math.hypot(fw, sd) / Math.max(dt, 1e-3);
-    g.walk = Math.min(1, spd / 0.15);
+    g.walk = Math.min(1, spd / 0.25);
     if (spd > 0.02) b.sideK += ((Math.abs(sd) > Math.abs(fw) ? 1 : 0) - b.sideK) * f;
     for (const k in p) p[k] += (g[k] - p[k]) * f;
     let dy = b.yawGoal - b.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); b.yaw += dy * f; b.root.rotation.y = b.yaw;
@@ -245,7 +246,7 @@ export function updateBakers(dt, t, wind = 0) {
     const phF = b.phase, phS = b.side;
     const step = Math.abs(Math.sin(phF)) * (1 - sk) + Math.abs(Math.sin(phS)) * sk;
     // 몸: 숨쉬기 + 걸음 들썩임 + 무릎 굽힘 + 힘쓰기 떨림
-    if (!b.hopping) b.body.position.y = (Math.sin(t * 3 + b.off) * 0.006 + Math.abs(Math.sin(t * 13)) * 0.022 * p.talk + step * 0.026 * p.walk) * m - p.crouch * 0.075;
+    if (!b.hopping) b.body.position.y = (Math.sin(t * 3 + b.off) * 0.006 + Math.abs(Math.sin(t * 13)) * 0.022 * p.talk + step * 0.04 * p.walk) * m - p.crouch * 0.075;
     b.body.rotation.z = (Math.sin(t * 1.6 + b.off) * 0.035 * (1 - p.walk) + (Math.sin(phF) * (1 - sk) + Math.sin(phS) * sk) * 0.07 * p.walk) * m
       + Math.sin(t * 13) * 0.05 * p.talk * m + Math.sin(t * 38) * 0.012 * p.effort;
     b.body.rotation.x = -0.24 * p.brace + 0.22 * p.push + 0.12 * p.crouch - 0.06 * p.lift + Math.sin(t * 30) * 0.03 * p.brace;
@@ -262,8 +263,8 @@ export function updateBakers(dt, t, wind = 0) {
     b.armL.rotation.x = (sw - p.push * 1.4 - p.brace * 1.1 - p.clap * 1.2) * (1 - lift) + liftX * lift;
     b.armR.rotation.x = (-sw - p.push * 1.4 - p.brace * 1.1 * (1 - p.wave) - p.clap * 1.2) * (1 - lift) + liftX * lift;
     // 다리: 앞뒤 걸음 / 옆걸음(벌렸다 모으기) / 무릎 굽힘
-    const legF = Math.sin(phF) * 0.55 * p.walk * (1 - sk);
-    const legS = Math.sin(phS) * 0.3 * p.walk * sk;
+    const legF = Math.sin(phF) * 0.6 * p.walk * (1 - sk);
+    const legS = Math.sin(phS) * 0.42 * p.walk * sk;
     b.legL.rotation.x = legF; b.legR.rotation.x = -legF;
     b.legL.rotation.z = -Math.max(0, legS) - p.crouch * 0.32;
     b.legR.rotation.z = Math.max(0, -legS) + p.crouch * 0.32;
@@ -272,21 +273,29 @@ export function updateBakers(dt, t, wind = 0) {
     const bl = b.blinkT < 0.12 ? 0.15 : 1; if (b.blinkT < 0) b.blinkT = 2 + Math.random() * 3.5;
     b.eyes.forEach((e) => { e.scale.y = Math.min(bl, 1 - p.effort * 0.75); });
     // 말풍선
-    const el = b.bubble;
-    if (el && el.classList.contains('on')) {
-      b.head.getWorldPosition(head); head.y += 0.42;
-      head.project(camera);
-      const vis = b.root.visible && head.z < 1 && Math.abs(head.x) < 1.05 && Math.abs(head.y) < 1.05;
-      const x = cr.l + (head.x * 0.5 + 0.5) * cr.w, y = cr.t + (-head.y * 0.5 + 0.5) * cr.h;
-      const half = (b.bw || 120) / 2, bh = b.bh || 40, W = cr.W;
-      const cx = Math.min(W - 8 - half, Math.max(8 + half, x));
-      const cy = Math.max(bh + 6, y);
-      el.style.transform = `translate(${(cx - half).toFixed(1)}px, ${(cy - bh).toFixed(1)}px)`;
-      const tail = (x - cx + half).toFixed(0);
-      if (tail !== b.tail) { b.tail = tail; el.style.setProperty('--tail', tail + 'px'); }
-      if (b.bubOff !== !vis) { b.bubOff = !vis; el.classList.toggle('off', !vis); }
-    }
+    if (b.bubble && b.bubble.classList.contains('on')) placeBubble(b);
   }
+}
+// 말풍선은 항상 캐릭터 머리 위에서만 보여요. 머리가 화면 밖(위쪽 제목 영역 포함)으로 나가면
+// 위로 끌려 올라가지 않고 그 자리에서 사라져요
+function measureCr() {
+  const r = canvas.getBoundingClientRect(), a = app.getBoundingClientRect();
+  cr.l = r.left - a.left; cr.t = r.top - a.top; cr.w = r.width; cr.h = r.height; cr.W = a.width; cr.ok = true;
+}
+function placeBubble(b, first) {
+  const el = b.bubble;
+  if (first && !cr.ok) measureCr();
+  b.head.getWorldPosition(head); head.y += 0.42;
+  head.project(camera);
+  const x = cr.l + (head.x * 0.5 + 0.5) * cr.w, y = cr.t + (-head.y * 0.5 + 0.5) * cr.h;
+  const half = (b.bw || 120) / 2, bh = b.bh || 40, W = cr.W;
+  const vis = b.root.visible && head.z < 1 && x > 0 && x < W && y - bh > cr.t + cr.h * 0.16 && y < cr.t + cr.h;
+  if (b.bubOff !== !vis) { b.bubOff = !vis; el.classList.toggle('off', !vis); }
+  if (!vis) return; // 자리 고정한 채로 페이드아웃
+  const cx = Math.min(W - 8 - half, Math.max(8 + half, x));
+  el.style.transform = `translate(${(cx - half).toFixed(1)}px, ${(y - bh).toFixed(1)}px)`;
+  const tail = (x - cx + half).toFixed(0);
+  if (tail !== b.tail) { b.tail = tail; el.style.setProperty('--tail', tail + 'px'); }
 }
 
 let lastW = 2.2;

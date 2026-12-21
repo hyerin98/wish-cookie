@@ -32,11 +32,11 @@ export function strokePath(p, col, w) {
   ictx.stroke();
 }
 export async function drawText(str, col, frame, S) {
-  try { await document.fonts.load('40px Jua'); } catch (e) { /* 폰트 없이도 그려요 */ }
+  try { await document.fonts.load('700 40px Gaegu'); } catch (e) { /* 폰트 없이도 그려요 */ }
   const maxW = frame.w / S * TW * 0.58, maxH = frame.h / S * TW * 0.42;
   let size = 140, lines = [];
   for (; size > 28; size -= 6) {
-    ictx.font = `${size}px ${FONT_ICING}`; lines = []; let cur = '';
+    ictx.font = `700 ${size}px ${FONT_ICING}`; lines = []; let cur = '';
     for (const ch of str) { if (ictx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; }
     if (cur) lines.push(cur);
     if (lines.length * size * 1.08 <= maxH) break;

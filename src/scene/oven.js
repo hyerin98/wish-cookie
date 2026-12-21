@@ -72,8 +72,8 @@ function dialTex(label) {
     g.beginPath(); g.moveTo(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112); g.lineTo(128 + Math.cos(a) * (big ? 92 : 100), 128 + Math.sin(a) * (big ? 92 : 100)); g.stroke();
   }
   g.strokeStyle = '#8e2430'; g.lineWidth = 7; g.beginPath(); g.arc(128, 128, 106, -Math.PI * 0.25 - 0.55, -Math.PI * 0.25); g.stroke();
-  g.font = '600 30px Fredoka, Jua, sans-serif'; g.textAlign = 'center'; g.fillText(label, 128, 196);
-  g.font = '500 20px Fredoka, Jua, sans-serif';
+  g.font = '700 34px Gaegu, sans-serif'; g.textAlign = 'center'; g.fillText(label, 128, 196);
+  g.font = '700 23px Gaegu, sans-serif';
   [['50', -1.25], ['150', -0.5], ['250', 0.25]].forEach(([t, k]) => { const a = k * Math.PI; g.fillText(t, 128 + Math.cos(a) * 70, 136 + Math.sin(a) * 70); });
   });
 }
@@ -96,7 +96,7 @@ export const needles = [];
   const t = fontTex(c, (g) => {
     g.fillStyle = '#7a1c27'; g.fillRect(0, 0, 512, 160);
     g.strokeStyle = '#d8b56a'; g.lineWidth = 6; g.strokeRect(10, 10, 492, 140);
-    g.fillStyle = '#ecd29a'; g.font = '600 70px Fredoka, Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Wish Cookie', 256, 84);
+    g.fillStyle = '#ecd29a'; g.font = '700 78px Gaegu, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Wish Cookie', 256, 84);
   });
   const plate = mesh(rbox(0.96, 0.3, 0.04, 0.02), new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.35, clearcoat: 1 }), oven, 0.42, panelY + 0.08, front, false);
   plate.userData.tex = c;
