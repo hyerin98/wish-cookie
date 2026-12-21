@@ -1,0 +1,25 @@
+#post{position:fixed;inset:0;display:grid;place-items:center;background:#071b31;color:#fff5d8;text-align:center}
+#post canvas{width:100%;height:100%;position:absolute;inset:0;margin:auto;background:linear-gradient(#07192e,#4c899f)}
+#post.playing canvas{width:min(100vw,56.25dvh);height:min(177.777vw,100dvh)}
+#post.playing .poster{display:none}
+.poster{position:relative;width:min(100vw,51dvh);height:min(100dvh,196vw);font-size:min(2.3vw,1.17dvh);text-shadow:0 3px 8px #06233988}
+.poster>*{position:absolute;width:100%;margin:0;left:0}
+.poster .stamp{top:6%;font:700 2.3em Gaegu;color:#ffdb8b}
+#post h1{top:10.4%;font:600 7em/1 Fredoka;letter-spacing:-.045em;transform:rotate(-4deg);text-shadow:0 .055em #ae422c,0 .094em #6c2725,0 .14em .18em #001b30}
+.poster p{top:22%;font:400 2.1em Jua}
+#post button{cursor:pointer;border:0}
+#make{top:75%;left:13%;width:74%;padding:.78em;background:#c8313c;color:#fffbed;font:400 2.5em Jua;border-radius:2em;box-shadow:0 .22em #842734,0 .45em .85em #07223766,inset 0 .1em #ff8070;display:flex;gap:.55em;align-items:center;justify-content:center}
+#make:active{transform:translateY(3px)}
+#make:hover{background:#de3944}
+#watch{top:85.5%;left:25%;width:50%;background:#0c3048ee;color:white;font:400 1.85em Jua;border-radius:2em;padding:.65em}
+#exitFilm{position:absolute;top:max(1rem,env(safe-area-inset-top));right:1rem;background:#092039bb;width:44px;height:44px;border-radius:50%;font:28px system-ui}
+#app{--berry:#b52b3b;--berry-d:#812130;--paper:#fff8e8;--gold-l:#ffe597}
+#app .sheet{border-top:5px solid transparent;background:linear-gradient(#fff9ec,#fff1da) padding-box,repeating-linear-gradient(120deg,#c23b40 0 12px,#fff9ec 12px 20px,#22625c 20px 32px,#fff9ec 32px 40px) border-box}
+#app .btn.main{border-radius:2em;box-shadow:inset 0 -3px #7d2332}
+#app .mark:before{content:"✦ ";color:#ffcc73}
+#app .shape.on{background:#ffdfbb}
+#app .gpu{display:none}
+#app #errmsg a{color:#ffda83}
+#app .suggest{border:0;background:transparent;color:var(--berry);font-size:.92em;cursor:pointer;padding:.35em}
+.glint{position:absolute;left:50%;top:42%;color:#ffda79;pointer-events:none;font-size:1.45em;animation:scatter 1s ease-out forwards}
+@keyframes scatter{to{transform:translate(var(--dx),var(--dy)) rotate(180deg);opacity:0}}

@@ -22,7 +22,7 @@ cookie.position.y = -0.024; cookieMount.add(cookie);
 cookie.add(sugar, drops); tray.add(crumbs); scene.add(steam);
 
 const flow = $('flow'), panel = $('panel'), header = document.querySelector('.top');
-export const S = { step: 'boot', mode: 'send', shapeKey: 'person', letter: { m: '', to: '', fr: '' }, link: '', data: null, previewing: false, heat: 0, steamOn: 0, held: false, blowPow: 0, dirty: false, pending: false, lastFull: 0 };
+export const S = { step: 'boot', mode: 'send', shapeKey: 'star', letter: { m: '', to: '', fr: '' }, link: '', data: null, previewing: false, heat: 0, steamOn: 0, held: false, blowPow: 0, dirty: false, pending: false, lastFull: 0 };
 
 const setTitle = (s) => { $('title').textContent = s; };
 const setStatus = (s) => { $('status').textContent = s; };
@@ -189,6 +189,30 @@ export function show(s) {
       snapshot(); st.ops.push({ t: 'x', c: st.ink, s: v });
       await drawText(v, INKS[st.ink][1], ck.frame, ck.S); refresh(); meter();
     };
+    if (S.shapeKey === 'star') {
+      $('word').parentElement.insertAdjacentHTML('beforebegin','<button class="suggest" id="scarf">✦ 목도리 별 쿠키로 꾸미기</button>');
+      $('scarf').onclick = () => {
+        snapshot();
+        const pipe = (c,w,...p) => {
+          strokePath(p, INKS[c][1], w);
+          st.ops.push({ t:'s', c, w, p });
+        };
+        for (const x of [439,585]) {
+          pipe(0,35,x,462,x,481);
+          pipe(2,10,x-4,461);
+          pipe(1,26,x*2-512,508,x*2-503,508);
+        }
+        pipe(0,16,489,500,499,511,512,514,525,511,535,500);
+        pipe(1,50,605,598,648,682);
+        pipe(1,58,375,568,444,590,512,596,580,590,649,568);
+        for(let i=-2;i<=2;i++){
+          const x=512+i*53,y=596-i*i*4;
+          pipe(2,13,x-8,y+19,x+8,y-19);
+        }
+        pipe(2,13,619,655,649,639);
+        refresh(); meter();
+      };
+    }
     $('word').onkeydown = (e) => { if (e.key === 'Enter') $('addt').click(); };
     $('undo').onclick = () => { if (undo()) { refresh(); meter(); } };
     $('clr').onclick = () => { snapshot(); st.ops.push({ t: 'clr' }); ictx.clearRect(0, 0, TW, TW); refresh(); meter(); };
@@ -200,6 +224,17 @@ export function show(s) {
     flow.innerHTML = `<label class="f">소원 쪽지<textarea id="msg" maxlength="120" placeholder="올해도 고마웠어. 내년엔 같이 여행 가자!"></textarea></label><span class="count" id="cnt">0 / 120</span>
       <div class="row"><label class="f">받는 사람<input type="text" id="to" maxlength="16" placeholder="이름"></label><label class="f">보내는 사람<input type="text" id="fr" maxlength="16" placeholder="이름"></label></div>
       <div class="row"><button class="btn ghost icon" id="prev" aria-label="꾸미기로 돌아가기">${I.back}</button><button class="btn main" id="bake">오븐에 넣고 굽기</button></div>`;
+    $('cnt').insertAdjacentHTML('afterend', '<button class="suggest" type="button" id="suggest">✦ 첫눈 쪽지 추천받기</button>');
+    const wishes = ['내년에도 첫눈 오면 나랑 제일 먼저 걷자.', '눈 쌓인 골목에 우리 발자국 두 줄을 남기자.', '첫눈이 오자마자 네 생각부터 났어. 이번 겨울엔 자주 보자.', '붕어빵 두 개 사서 하나씩 나눠 먹자. 따뜻할 때 만나자!'];
+    let index = 0, draft = '';
+    $('suggest').onclick = () => {
+      if (!index) draft = $('msg').value;
+      $('msg').value = wishes[index++] ?? draft;
+      if (index > wishes.length) index = 0;
+      $('suggest').textContent = index === wishes.length ? '내가 쓰던 쪽지로 돌아가기' : '✦ 다른 쪽지 보기';
+      cnt();
+    };
+    $('msg').addEventListener('input', () => { index = 0; $('suggest').textContent = '✦ 첫눈 쪽지 추천받기'; });
     $('msg').value = S.letter.m; $('to').value = S.letter.to; $('fr').value = S.letter.fr;
     const cnt = () => { $('cnt').textContent = `${$('msg').value.length} / 120`; }; cnt(); $('msg').oninput = cnt;
     const save = () => { S.letter = { m: $('msg').value.trim(), to: $('to').value.trim(), fr: $('fr').value.trim() }; };
@@ -446,6 +481,16 @@ async function crack() {
   if (pileClear) renderer.compute(pileClear);
   renderer.compute(crumbInit); crumbs.visible = true; crumbs.castShadow = true; drops.visible = false;
   rig.shake = 0.8; setContactShadow(0.35);
+  if (!reduceMotion) for (let i = 0; i < 24; i++) {
+    const star = document.createElement('span'), a = i * Math.PI / 12;
+    star.className = 'glint';
+    star.setAttribute('aria-hidden', 'true');
+    star.textContent = i % 2 ? '✦' : '✧';
+    star.style.setProperty('--dx', Math.cos(a) * (22 + i % 4 * 6) + 'vmin');
+    star.style.setProperty('--dy', Math.sin(a) * (26 + i % 5 * 5) + 'vmin');
+    $('app').append(star);
+    setTimeout(() => star.remove(), 1100);
+  }
   bakers.forEach((b) => cheer(b, 1400));
   slip.visible = true;
   tween(1600, (k) => {
