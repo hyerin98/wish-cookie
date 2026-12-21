@@ -69,15 +69,25 @@ function cookieMaterial(side) {
   let c = mix(raw, gold, bake);
   c = mix(c, deep, bake.mul(edgeK.mul(U.edge).mul(0.85).add(sideK.mul(0.45)).add(lo.mul(0.12)).clamp(0, 1)));
   c = mix(c, crust, bake.mul(edgeK.pow(3)).mul(U.edge).mul(0.5));
-  c = c.mul(lo.mul(0.07).add(1)).mul(mix(1, 0.8, pit.mul(U.detail).mul(bake.mul(0.6).add(0.4))));
-  c = c.mul(grain.mul(0.035).add(1));
+  // 옆면은 xz 좌표 노이즈가 세로로 늘어나 털처럼 보여서 기공·입자를 빼요
+  const flatK = sideK.oneMinus();
+  c = c.mul(lo.mul(0.07).add(1)).mul(mix(1, 0.8, pit.mul(U.detail).mul(bake.mul(0.6).add(0.4)).mul(flatK)));
+  c = c.mul(grain.mul(0.035).mul(flatK).add(1));
   // 속살 (쪼갰을 때 보이는 뒷면): 기공이 송송
   const inner = mix(color('#ecc993'), color('#b47d43'), smoothstep(0.0, 0.25, mx_worley_noise_float(vec3(p.mul(26.0), 4.2))).oneMinus().mul(0.75));
+  // --- 구울수록 생기는 표면 잔금 (크링클) : 가운데 볼록한 곳에서 살짝 갈라져요 ---
+  const ridge = mx_fractal_noise_float(vec3(p.mul(5.5), 7.3), 2, 2.0, 0.5).abs().oneMinus();
+  const crackle = smoothstep(0.93, 0.99, ridge).mul(smoothstep(0.12, 0.45, aSdf)).mul(bake.sub(0.35).max(0).mul(1.5).clamp(0, 1)).mul(ia.oneMinus());
+  c = mix(c, c.mul(color('#c98a52')), crackle.mul(0.55));
+  // 볼록한 윗면은 살짝 밝게 (설탕이 캐러멜화된 윤기)
+  c = c.mul(float(1).add(smoothstep(0.2, 0.6, aSdf).mul(bake).mul(0.06)));
+
   const top = mix(c.mul(contact.oneMinus()), ic.rgb, ia);
+
   m.colorNode = vec4(select(frontFacing, top, inner), 1);
 
   // --- 거칠기 / 광택 ---
-  m.roughnessNode = select(frontFacing, mix(float(0.74).add(lo.mul(0.06)).add(pit.mul(0.12)), U.icingRough, ia), float(0.9));
+  m.roughnessNode = select(frontFacing, mix(float(0.74).add(lo.mul(0.06)).add(pit.mul(0.12)), U.icingRough, ia).add(crackle.mul(0.1)), float(0.9));
   m.metalnessNode = float(0);
   m.clearcoatNode = select(frontFacing, ia.mul(U.icingGloss), float(0));
   m.clearcoatRoughnessNode = float(0.24);
@@ -85,7 +95,7 @@ function cookieMaterial(side) {
   m.sheenRoughnessNode = float(0.6);
 
   // --- 법선: 기공·굴곡(화면 미분) + 아이싱 볼륨(텍스처 차분) ---
-  const Hn = lo.mul(0.006).sub(pit.mul(0.0028)).add(grain.mul(0.0005)).mul(U.detail).mul(ia.oneMinus());
+  const Hn = lo.mul(0.006).sub(pit.mul(0.0028)).add(grain.mul(0.0005)).mul(U.detail).mul(ia.oneMinus()).mul(flatK);
   const e = 1 / 512;
   const hu = icingH(uv().add(vec2(e, 0))).sub(icingH(uv().sub(vec2(e, 0)))).div(2 * e);
   const hv = icingH(uv().add(vec2(0, e))).sub(icingH(uv().sub(vec2(0, e)))).div(2 * e);

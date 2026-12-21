@@ -27,7 +27,7 @@ export async function devPanel() {
   gui.add({ copy: () => navigator.clipboard.writeText(JSON.stringify(P, null, 2)) }, 'copy').name('프리셋 복사 (params.js)');
   gui.add({ reset: () => { Object.assign(P, DEFAULTS); localStorage.removeItem('wish-cookie-dev'); gui.controllersRecursive().forEach((c) => c.updateDisplay()); apply(); } }, 'reset').name('기본값으로');
   gui.add({ reel: () => { const u = new URL(location.href); u.searchParams.has('reel') ? u.searchParams.delete('reel') : u.searchParams.set('reel', ''); location.href = u; } }, 'reel').name('릴스 모드 전환');
-  gui.add({ q: Q.tier }, 'q', ['ultra', 'high', 'medium', 'low']).name('화질 단계').onChange((v) => { const u = new URL(location.href); u.searchParams.set('q', v); location.href = u; });
+  gui.add({ q: Q.tier }, 'q', ['ultra', 'high', 'medium', 'mobile', 'low']).name('화질 단계').onChange((v) => { const u = new URL(location.href); u.searchParams.set('q', v); location.href = u; });
   gui.close();
   apply();
 }

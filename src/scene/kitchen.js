@@ -31,7 +31,7 @@ const kitchen = new THREE.Group(); scene.add(kitchen);
   const m = new THREE.MeshPhysicalNodeMaterial();
   m.colorNode = c;
   m.roughnessNode = mix(0.42, 0.7, grain.mul(0.5).add(0.5)).add(seam.oneMinus().mul(0.3));
-  m.clearcoatNode = Q.tier === 'high' ? float(0.25) : float(0);
+  m.clearcoatNode = ['high', 'ultra'].includes(Q.tier) ? float(0.25) : float(0);
   m.clearcoatRoughnessNode = float(0.35);
   const table = mesh(new THREE.PlaneGeometry(36, 24), m, kitchen, 0, TABLE_Y, -1.5);
   table.rotation.x = -Math.PI / 2; table.castShadow = false;
@@ -185,7 +185,8 @@ export let candleLight, flame;
   flame.scale.set(0.12, 0.26, 1); flame.position.set(0, 0.92, 0); candle.add(flame);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex('rgba(255,170,80,.35)', 'rgba(255,120,40,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   halo.scale.setScalar(1.1); halo.position.set(0, 0.9, 0); candle.add(halo);
-  candleLight = new THREE.PointLight('#ffae5e', P.candleInt, 7, 1.8); candleLight.position.set(0, 1.05, 0); candle.add(candleLight);
+  candleLight = new THREE.PointLight('#ffae5e', P.candleInt, 7, 1.8); candleLight.position.set(0, 1.05, 0);
+  if (!Q.lite) candle.add(candleLight); // 휴대폰에선 촛불 빛 생략 (불꽃·후광 스프라이트는 그대로)
 }
 {
   // 코코아 머그
@@ -247,3 +248,4 @@ export function updateKitchen(t, reduce) {
     flame.position.x = Math.sin(t * 3.1) * 0.006;
   }
 }
+export { kitchen };

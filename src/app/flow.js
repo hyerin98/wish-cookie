@@ -15,7 +15,8 @@ import { encode, decode, clean, LINK_WARN } from './share.js';
 import { startMic, stopMic, micBlow, micState, micSupported } from './mic.js';
 import { layout } from './layout.js';
 import { I } from '../ui/icons.js';
-import { A, B, bakers, say, cheer, wave, hop, walkOnTray, placeOnTray, placeAtOven, tapBaker, hush, fitTray, updateBakers, trayTarget, OVEN_SPOT } from '../scene/bakers.js';
+import { A, B, bakers, say, cheer, wave, clap, hop, placeOnTray, placeAtOven, tapBaker, hush, fitTray, updateBakers, trayTarget, OVEN_SPOT, CARRY, faceTray } from '../scene/bakers.js';
+import { TABLE_Y } from '../scene/kitchen.js';
 
 cookie.position.y = -0.024; cookieMount.add(cookie);
 cookie.add(sugar, drops); tray.add(crumbs); scene.add(steam);
@@ -138,7 +139,7 @@ dc.addEventListener('pointerup', () => {
 function makeDough() {
   buildCookie(SHAPES[S.shapeKey][1]);
   fitTray(ck.frame.w);
-  sugar.visible = false; drops.visible = false;
+  sugar.visible = false; drops.visible = false; U.sugar.value = 0;
   cookie.scale.setScalar(0.6);
   tween(620, (k) => cookie.scale.setScalar(0.6 + 0.4 * back(k)));
 }
@@ -279,6 +280,85 @@ async function slideOut(v) {
   tween(560, (k) => door.rotation.x = (1 - ease(k)) * Math.PI / 2);
 }
 // 쟁반이 식탁으로 돌아오면 다시 쟁반 위 자기 자리로 폴짝
+// ---------- 제빵사가 쟁반을 들어 오븐에 넣고 / 꺼내요 ----------
+// 쟁반 양옆 식탁 위에 서서 쟁반을 바라보고, 쪼그려 앉아 테두리를 잡고 → 머리 위로 들어 →
+// 옆걸음으로 오븐 앞까지 → 쏙 밀어 넣어요. 다리는 실제 이동 거리만큼만 움직여요.
+const OVEN_FRONT_Z = -2.15;
+const carryPos = () => bakers.forEach((b) => b.root.position.set((b.kind ? 1 : -1) * CARRY.x, TABLE_Y, tray.position.z + CARRY.dz));
+async function carryWalk(z0, z1, ms) {
+  // 한 걸음씩 가다 서다 (걸음마다 쟁반이 살짝 출렁)
+  const n = Math.max(3, Math.round(Math.abs(z1 - z0) / 0.5));
+  await tween(ms, (k) => {
+    const s = k * n, i = Math.floor(s), f = s - i;
+    const e = Math.min(1, (i + ease(Math.min(1, f * 1.25))) / n);
+    tray.position.z = z0 + (z1 - z0) * e;
+    tray.position.y = CARRY.y + Math.sin(Math.min(1, f * 1.25) * Math.PI) * 0.018;
+    tray.rotation.z = Math.sin(s * Math.PI) * 0.012;
+    carryPos();
+  });
+  tray.rotation.z = 0;
+}
+async function carryIn() {
+  view('shape'); hush();
+  bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.3; });
+  say(A, '이제 구워보자!', 1700); cheer(A, 900); cheer(B, 900);
+  await wait(1100);
+  // 쟁반 양옆 식탁으로 폴짝 내려가서 쟁반을 바라봐요
+  await Promise.all(bakers.map((b) => hop(b, (v) => v.set((b.kind ? 1 : -1) * CARRY.x, TABLE_Y, tray.position.z + CARRY.dz), { ms: 560, h: 0.3 })));
+  bakers.forEach((b) => { b.yawGoal = faceTray(b); });
+  tween(700, (k) => door.rotation.x = ease(k) * Math.PI / 2);
+  await wait(420);
+  // 쪼그려 앉아 테두리 잡기
+  say(B, '하나, 둘, 셋!', 1500);
+  bakers.forEach((b) => { b.goal.crouch = 1; b.goal.lift = 1; b.reach = 0.6; });
+  await wait(520);
+  // 영차! 머리 위로 들어 올리기
+  bakers.forEach((b) => { b.goal.crouch = 0; b.goal.effort = 1; });
+  await tween(900, (k) => { const e = ease(k); tray.position.y = e * CARRY.y; bakers.forEach((b) => { b.reach = 0.6 + e * 1.8; }); carryPos(); });
+  bakers.forEach((b) => { b.goal.effort = 0.35; });
+  view('oven');
+  say(A, '영차, 영차!', 2000);
+  await carryWalk(tray.position.z, OVEN_FRONT_Z - CARRY.dz, 3000);
+  // 쏙! 오븐 안으로 밀어 넣기
+  say(B, '쏙!', 1200);
+  bakers.forEach((b) => { b.goal.push = 0.7; b.goal.effort = 1; });
+  const z0 = tray.position.z;
+  await tween(1100, (k) => {
+    const e = easeOut(k);
+    tray.position.z = z0 + (TZ - z0) * e; tray.position.y = CARRY.y + (IN_Y - CARRY.y) * e;
+    bakers.forEach((b) => { b.reach = 2.4 - Math.min(1, k * 2.5) * 0.85; });
+  });
+  // 손 털고 돌아서서 응원
+  bakers.forEach((b) => { b.goal.lift = 0; b.goal.push = 0; b.goal.effort = 0; clap(b, 700); });
+  tween(560, (k) => door.rotation.x = (1 - ease(k)) * Math.PI / 2);
+  await wait(650);
+  bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.3; });
+  wave(A, 1600); say(A, '맛있게 구워져라~', 2200);
+  await wait(500);
+}
+async function carryOut(v) {
+  hush();
+  bakers.forEach((b) => { b.yawGoal = faceTray(b); });
+  await tween(700, (k) => door.rotation.x = ease(k) * Math.PI / 2);
+  say(A, '꺼내자! 조심조심~', 1800);
+  bakers.forEach((b) => { b.goal.lift = 1; b.reach = 1.55; b.goal.effort = 0.5; });
+  const z1 = OVEN_FRONT_Z - CARRY.dz;
+  await tween(1100, (k) => {
+    const e = ease(k);
+    tray.position.z = TZ + (z1 - TZ) * e; tray.position.y = IN_Y + (CARRY.y - IN_Y) * e;
+    bakers.forEach((b) => { b.reach = 1.55 + 0.85 * e; });
+  });
+  view(v);
+  bakers.forEach((b) => { b.goal.effort = 0.35; });
+  await carryWalk(tray.position.z, 0, 2800);
+  // 살살 내려놓기
+  bakers.forEach((b) => { b.goal.crouch = 1; b.goal.effort = 0.8; });
+  await tween(750, (k) => { const e = ease(k); tray.position.y = CARRY.y * (1 - e); bakers.forEach((b) => { b.reach = 2.4 - 1.8 * e; }); });
+  tray.position.set(0, 0, 0);
+  bakers.forEach((b) => { b.goal.lift = 0; b.goal.crouch = 0; b.goal.effort = 0; clap(b, 600); });
+  tween(560, (k) => door.rotation.x = (1 - ease(k)) * Math.PI / 2);
+  await wait(500);
+}
 function hopOnTray() {
   return Promise.all(bakers.map((b) => hop(b, trayTarget(b, ck.frame.w), { ms: 600, h: 0.55, parent: tray, local: trayTarget(b, ck.frame.w, true) })))
     .then(() => bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.38; }));
@@ -289,23 +369,7 @@ async function bakeSend() {
   measure();
   setTitle('오븐에 넣는 중'); setStatus('');
   const linkP = encode(payload()).then((s) => { S.link = location.href.split('#')[0] + '#c=' + s; });
-  // 제빵사들이 "이제 구워보자!" → 쟁반 앞쪽으로 가서 영차영차 밀어요
-  view('shape'); hush();
-  bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.3; });
-  say(A, '이제 구워보자!', 1700); cheer(A, 900); cheer(B, 900);
-  await wait(1100);
-  const front = (b) => new THREE.Vector3((b.kind ? 1 : -1) * 1.5, -0.02, 1.42);
-  await Promise.all(bakers.map((b) => walkOnTray(b, front(b), 900)));
-  bakers.forEach((b) => { b.yawGoal = Math.PI; b.goal.push = 1; });
-  say(B, '영차, 영차!', 1700);
-  await tween(700, (k) => { tray.position.z = -Math.sin(k * Math.PI * 2) * 0.03 - k * 0.05; });
-  view('oven');
-  // 쟁반이 오븐 쪽으로 반쯤 가면 옆으로 폴짝 뛰어내려 오븐 앞 식탁에 서요
-  const hopOff = () => Promise.all(bakers.map((b) => { b.goal.push = 0; return hop(b, (v) => v.copy(OVEN_SPOT(b)), { ms: 560, h: 0.35 }); }))
-    .then(() => { bakers.forEach((b) => { b.yawGoal = Math.PI + (b.kind ? -0.35 : 0.35); }); wave(A, 1600); say(A, '맛있게 구워져라~', 2200); });
-  let off;
-  await slideIn(() => { off = hopOff(); });
-  await off;
+  await carryIn();
   view('bake');
   setTimeout(() => { if (S.step === 'bake') { B.yawGoal = -0.25; say(B, '두근두근…', 1800); } }, 1600);
   setTitle('굽는 중'); setStatus('반죽이 천천히 부풀어 올라요');
@@ -328,10 +392,9 @@ async function bakeSend() {
   bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.3; cheer(b, 1200); }); say(B, '띵! 완성이다!', 1800);
   ovenHeat(0);
   await wait(650);
-  await slideOut('done');
+  await carryOut('done');
   await hopOnTray();
   S.steamOn = 0.7; await linkP;
-  placeSugar(true);
   show('sent');
   setTimeout(() => { if (S.step === 'sent') S.steamOn = 0.15; }, 3500);
 }
@@ -351,9 +414,7 @@ export async function startReceive(d, isPreview) {
   ck.puff = P0; U.bake.value = 1; cookie.scale.set(1 + wide, 1, 1 + wide); refresh(); pushGrids(false);
   // 보낸 쪽과 같은 녹은 아이싱 모양이 되도록 녹는 과정을 한 번에 돌려요
   placeDrops(); uMeltAmt.value = Math.min(1, ck.coverage * 3.5 + 0.15); uDt.value = 1 / 60;
-  for (let i = 0; i < 200; i++) { uMelt.value = i / 200; renderer.compute(meltStep); }
   uMelt.value = 0;
-  placeSugar(false);
   await paintSlip(d.m || '메리 크리스마스!');
   resetBreak(); S.heat = 1; S.steamOn = 0;
   tray.position.set(0, IN_Y, TZ); door.rotation.x = 0; ovenHeat(0.85);
@@ -364,7 +425,7 @@ async function openOven() {
   S.step = 'opening'; busy(true);
   setTitle('오븐을 여는 중'); setStatus('');
   ovenHeat(0.25);
-  await slideOut('cool');
+  await carryOut('cool');
   ovenHeat(0);
   await hopOnTray();
   S.heat = 1; S.steamOn = 1;
@@ -448,14 +509,14 @@ export function updateFlow(dt, t) {
     else { S.heat = Math.min(1, S.heat + dt * 0.03); cookie.rotation.z = 0; }
     const hb = $('heat'); if (hb) hb.style.width = S.heat * 100 + '%';
     const tp = $('temp'); if (tp) tp.textContent = Math.round(25 + S.heat * 155) + '°';
-    S.steamOn = 0.15 + S.heat * 0.85;
+    // 뜨거울수록 김(연기)이 많이 피어오르고, 후~ 불면 연기가 뒤로 흩날려요
+    S.steamOn = (0.25 + S.heat * 1.1) * (1 + S.blowPow * 0.6);
     if (S.heat <= 0) { cookie.rotation.z = 0; show('crack'); }
   } else S.blowPow = 0;
   updateBakers(dt, t, S.step === 'cool' ? S.blowPow : 0);
   uDt.value = dt;
   uBlowPow.value = S.step === 'cool' ? S.blowPow : 0;
-  uBlowAcc.value = S.step === 'cool' || S.step === 'crack' ? 1 - S.heat : 0;
-  if (sugar.visible) renderer.compute(sugarStep);
+  uBlowAcc.value = ['cool', 'crack', 'breaking', 'letterOpen'].includes(S.step) ? 1 - S.heat : 0;
   if (drops.visible && uMelt.value > 0) renderer.compute(meltStep);
   steamU.emit.value = S.steamOn * 0.6; steamU.blow.value = S.blowPow;
   tray.getWorldPosition(steamU.cen.value); steamU.cen.value.y += topY();

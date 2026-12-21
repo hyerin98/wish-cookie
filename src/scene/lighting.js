@@ -44,7 +44,7 @@ scene.add(key, key.target);
 // 오븐·벽 쪽을 은은하게 비추는 보조 조명 (그림자 없음)
 export const back = new THREE.SpotLight('#ffd7a8', 1.2, 0, 0.62, 1, 0);
 back.position.set(2.5, 9, 1); back.target.position.set(0, 2, -8);
-scene.add(back, back.target);
+if (!Q.lite) scene.add(back, back.target);
 
 export const fill = new THREE.HemisphereLight('#ffe3c4', '#3a2418', P.fillInt);
 scene.add(fill);
@@ -55,7 +55,7 @@ scene.add(rim, rim.target);
 
 export const moon = new THREE.DirectionalLight('#8ea6dc', 0.35);
 moon.position.set(-9, 5, -12); moon.target.position.set(-2, 0, -4);
-scene.add(moon, moon.target);
+if (!Q.lite) scene.add(moon, moon.target);
 
 export function applyLighting() {
   key.intensity = P.keyInt; back.intensity = P.backInt; key.color.set(P.keyColor); key.shadow.radius = P.shadowRadius;

@@ -37,8 +37,23 @@
 
   <div id="loader" role="status">
     <div class="loader-cookie" aria-hidden="true"></div>
-    <p>오븐 예열 중</p>
+    <p>오븐 예열 중 <span id="pct">0%</span></p>
+    <div class="prog" aria-hidden="true"><i id="progbar"></i></div>
   </div>
+  <script>
+    // 로딩 진행 바: 단계마다 목표치를 올리고, 기다리는 동안에도 조금씩 차오르게 (스크립트 받기 전부터 동작)
+    (function () {
+      var cur = 0, goal = 30, bar = document.getElementById('progbar'), pct = document.getElementById('pct');
+      window.__prog = function (g) { goal = Math.max(goal, g); };
+      (function tick() {
+        var cap = goal >= 100 ? 100 : Math.min(97, goal + 12);
+        cur += (goal - cur) * 0.08 + (cur < cap ? (cap - cur) * 0.004 : 0);
+        if (goal >= 100 && cur > 99.5) cur = 100;
+        bar.style.transform = 'scaleX(' + (cur / 100).toFixed(3) + ')'; pct.textContent = Math.floor(cur) + '%';
+        if (cur < 100) requestAnimationFrame(tick);
+      })();
+    })();
+  </script>
   <div id="err" hidden><p id="errmsg">이 브라우저에서는 3D 화면을 그릴 수 없어요.</p></div>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>

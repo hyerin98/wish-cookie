@@ -1,22 +1,28 @@
 import * as THREE from 'three/webgpu';
-import { $, tickTweens } from './core/utils.js';
+import { $, tickTweens, mergeChildren } from './core/utils.js';
 import { FLAGS, reduceMotion } from './core/env.js';
 import { renderer, scene, camera, Q, perf } from './core/renderer.js';
 import { syncUniforms, P } from './core/params.js';
 import { applyLighting } from './scene/lighting.js';
-import { updateKitchen } from './scene/kitchen.js';
-import { updateOven } from './scene/oven.js';
-import { dust, dustInit, dustUpdate, snow, snowInit, snowUpdate } from './fx/particles.js';
-import { updateCamera, rig, view } from './scene/camera.js';
-import { postU, render } from './render/post.js';
+import { updateKitchen, kitchen } from './scene/kitchen.js';
+import { updateOven, oven } from './scene/oven.js';
+import { snow, snowInit, snowUpdate } from './fx/particles.js';
+import { updateCamera, rig, view, VIEWS } from './scene/camera.js';
+import { postU, render, FX, buildOutput } from './render/post.js';
 import { layout } from './app/layout.js';
 import { boot, updateFlow, onHidden, ready } from './app/flow.js';
+import { bakers } from './scene/bakers.js';
+import { tray } from './scene/tray.js';
 
-scene.add(dust, snow);
-renderer.compute(dustInit); renderer.compute(snowInit);
+scene.add(snow);
+renderer.compute(snowInit);
 syncUniforms(); applyLighting();
 view('shape', true);
 layout(true);
+
+// ---------- 정적 소품 합치기 ----------
+// 부엌·오븐의 움직이지 않는 부품을 재질별로 합쳐 그리기 호출을 줄여요 (휴대폰에서 특히 효과가 커요)
+for (const g of [kitchen, oven]) { const groups = []; g.traverse((o) => { if (o.isGroup || o === g) groups.push(o); }); groups.forEach(mergeChildren); }
 
 // ---------- 그림자 정리 ----------
 // 키 라이트(스포트) 원뿔 밖의 소품은 그림자 패스에 넣지 않아요 (매 프레임 그림자 맵 비용 절약)
@@ -32,14 +38,23 @@ layout(true);
 }
 
 // ---------- 셰이더 미리 준비 ----------
-// 처음 등장하는 물체(슈가, 녹은 방울, 부스러기, 쪽지)가 나올 때 셰이더를 컴파일하느라 멈칫하지 않게
-// 로딩 화면 뒤에서 전부 한 번씩 그려 둬요
+// 지금 보이는 물체는 로딩 화면 동안 비동기로 컴파일하고(메인 스레드를 막지 않게),
+// 나중에 등장하는 물체(슈가, 부스러기, 쪽지 등)는 화면을 띄운 뒤 뒤에서 하나씩 준비해요
 async function warmup() {
+  try { await renderer.compileAsync(scene, camera); } catch (e) { /* 미지원이면 첫 프레임에서 */ }
+  window.__prog?.(92);
+}
+async function warmHidden() {
   const hidden = [];
-  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-  try { await renderer.compileAsync(scene, camera); } catch (e) { /* 미지원이면 그냥 그려요 */ }
-  render();
-  hidden.forEach((o) => { o.visible = false; });
+  scene.traverse((o) => { if (!o.visible && (o.isMesh || o.isSprite)) hidden.push(o); });
+  for (const o of hidden) {
+    if (o.visible) continue;
+    o.visible = true; let p;
+    try { p = renderer.compileAsync(o, camera, scene); } catch (e) { /* 무시 */ }
+    o.visible = false;
+    try { await p; } catch (e) { /* 무시 */ }
+    await new Promise((r) => setTimeout(r, 30));
+  }
 }
 
 // ---------- 루프 ----------
@@ -56,15 +71,20 @@ function loop() {
   updateCamera(dt, t);
   postU.focus.value = rig.focus;
   postU.range.value = P.dofRange * Math.max(1, rig.dist / 5.5); // 멀리 볼수록 초점 범위도 넓게
-  if (!reduceMotion) { renderer.compute(dustUpdate); renderer.compute(snowUpdate); }
+  if (!reduceMotion) renderer.compute(snowUpdate);
+  if (Q.shadowEvery > 1 && window.__frames % Q.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
   render();
   // 너무 느리면 해상도를 조금씩 낮춰요 (화질 단계 고정 ?q= 일 땐 그대로)
   frames++; acc += dt;
   if (acc > 2) {
     const fps = frames / acc; frames = 0; acc = 0;
     // 50fps 아래로 버티면 그리는 해상도를 단계적으로 낮춰요 (최대 4번). 화면 전환 직후의 일시적 끊김은 무시
-    if (!FLAGS.quality && fps < 50 && dprDrops < 4 && performance.now() - lastSwitch > 2500) {
-      perf.scale *= 0.85; dprDrops++; layout();
+    // 느리면: 먼저 무거운 효과(심도 → 빛번짐)를 끄고, 그래도 느리면 해상도를 조금씩 (단계별 하한까지만)
+    if (!FLAGS.quality && fps < 48 && dprDrops < 5 && performance.now() - lastSwitch > 2500) {
+      if (FX.dof) { FX.dof = false; buildOutput(); }
+      else if (FX.bloom && dprDrops >= 2) { FX.bloom = false; buildOutput(); }
+      else { perf.scale *= 0.88; layout(); }
+      dprDrops++;
     }
     window.__fps = fps;
   }
@@ -79,8 +99,13 @@ document.addEventListener('visibilitychange', () => {
 
 // 글꼴: 기본은 번들(@fontsource), VITE_FONTS=cdn 빌드(아티팩트 미리보기용)는 Google Fonts
 if (import.meta.env.VITE_FONTS !== 'cdn') import('./fonts.js');
+window.__prog?.(60);
 await boot();
+window.__prog?.(72);
 await warmup();
-requestAnimationFrame(() => requestAnimationFrame(() => { $('loader').classList.add('out'); setTimeout(ready, 450); }));
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  window.__prog?.(100);
+  setTimeout(() => { $('loader').classList.add('out'); setTimeout(ready, 450); setTimeout(warmHidden, 900); }, 250);
+}));
 if (FLAGS.dev) import('./dev/panel.js').then((m) => m.devPanel());
-window.__wc = { Q, renderer, scene };
+window.__wc = { Q, renderer, scene, bakers, tray, rig, view, VIEWS };

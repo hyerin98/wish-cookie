@@ -1,5 +1,5 @@
 // 주소창 옵션 (일반 사용자에게는 보이지 않아요)
-//  ?webgl   WebGL2로 강제          ?q=ultra|high|medium|low  화질 단계 고정
+//  ?webgl   WebGL2로 강제          ?q=ultra|high|medium|mobile|low  화질 단계 고정
 //  ?reel    9:16 릴스 촬영 모드     ?dev       개발용 조절 패널
 //  ?clean   배지 등 개발 정보 숨김
 const q = new URLSearchParams(location.search);

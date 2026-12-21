@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { reduceMotion } from './env.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -19,6 +20,24 @@ export function tex(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (
 export function softTex(inner, outer, size = 128) {
   const c = cvs(size), g = c.getContext('2d'), r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   r.addColorStop(0, inner); r.addColorStop(1, outer); g.fillStyle = r; g.fillRect(0, 0, size, size); return tex(c);
+}
+// 같은 그룹 안에서 같은 재질을 쓰는 정적 메시를 하나로 합쳐요 (그리기 호출 수 절약)
+export function mergeChildren(g) {
+  const by = new Map();
+  for (const c of g.children) {
+    if (!c.isMesh || c.isInstancedMesh || c.isSkinnedMesh || c.material.transparent || c.userData.noMerge || c.children.length) continue;
+    const k = c.material.uuid + (c.castShadow ? 's' : '') + (c.renderOrder || 0); if (!by.has(k)) by.set(k, []); by.get(k).push(c);
+  }
+  for (const list of by.values()) {
+    if (list.length < 2) continue;
+    const geos = list.map((m) => { m.updateMatrix(); const ge = m.geometry.clone(); ge.applyMatrix4(m.matrix); for (const n of Object.keys(ge.attributes)) if (!['position', 'normal', 'uv'].includes(n)) ge.deleteAttribute(n); return ge; });
+    if (geos.some((x) => !x.index) && geos.some((x) => x.index)) continue;
+    if (geos.some((x) => !x.attributes.uv) && geos.some((x) => x.attributes.uv)) geos.forEach((x) => x.deleteAttribute('uv'));
+    const merged = mergeGeometries(geos, false); if (!merged) continue;
+    const m = new THREE.Mesh(merged, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
+    m.userData = { ...list[0].userData };
+    list.forEach((x) => g.remove(x)); g.add(m);
+  }
 }
 export function mesh(geo, mat, parent, x = 0, y = 0, z = 0, shadow = true) {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shadow; if (parent) parent.add(m); return m;

@@ -27,6 +27,7 @@ export const U = {
   icingRough: uniform(P.icingRough),
   icingGloss: uniform(P.icingGloss),
   heat: uniform(0),
+  sugar: uniform(0),        // 쿠키 위 슈가파우더 막 (0~1)
   aoInt: uniform(P.aoIntensity)
 };
 export function syncUniforms() {

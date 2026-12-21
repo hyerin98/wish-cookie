@@ -43,7 +43,7 @@ export const steamUpdate = Fn(() => {
   const L = sLife.toAttribute(), k = float(1).sub(L.x.div(L.y.max(0.001)));
   m.positionNode = sPos.toAttribute().xyz;
   m.colorNode = color('#fff7ee');
-  m.opacityNode = texture(steamTex, uv()).a.mul(sin(k.mul(Math.PI))).mul(0.16).mul(stepN(0.0001, L.x));
+  m.opacityNode = texture(steamTex, uv()).a.mul(sin(k.mul(Math.PI))).mul(0.2).mul(stepN(0.0001, L.x));
   m.scaleNode = k.mul(0.9).add(0.22);
   var steamSp = new THREE.Sprite(m); steamSp.count = NS; steamSp.frustumCulled = false; steamSp.renderOrder = 4;
 }
@@ -130,14 +130,17 @@ export const sugarStep = Fn(() => {
   const fi = instanceIndex.toFloat();
   m.positionNode = sgP.toAttribute().xyz;
   m.colorNode = color('#f4efe6').mul(hash(fi.add(31)).mul(0.1).add(0.9));
-  m.scaleNode = sgH.toAttribute().w;
-  m.maskNode = roundMask;
+  // 쿠키 위에 내려앉은 가루(state 1)는 셰이더의 가루 막이 대신 보여줘요 (알갱이가 아이싱 위에 지저분하게 박혀 보이지 않게)
+  const stt = sgP.toAttribute().w;
+  m.scaleNode = sgH.toAttribute().w.mul(select(stt.equal(1), float(0), float(1)));
+  m.opacityNode = texture(steamTex, uv()).a.mul(0.9);
+  m.transparent = true; m.depthWrite = false;
   var sugarSp = new THREE.Sprite(m); sugarSp.count = NP; sugarSp.frustumCulled = false; sugarSp.visible = false;
 }
 export const sugar = sugarSp;
 export function placeSugar(drop) {
   const r = seeded(77), hp = sgH.value.array, pp = sgP.value.array, S = ck.S;
-  const sz = (GPU ? 0.0105 : 0.018) * P.particleScale;
+  const sz = (GPU ? 0.009 : 0.015) * P.particleScale;
   let n = 0, guard = 0;
   while (n < NP && guard++ < NP * 20) {
     const x = (r() - 0.5) * S, z = (r() - 0.5) * S;
@@ -147,7 +150,7 @@ export function placeSugar(drop) {
     if (r() > 0.55 + 0.45 * Math.exp(-(x * x + z * z) / (S * S * 0.08))) continue;
     const y = hAt(x, z) + 0.006;
     hp.set([x, y, z, sz * (0.6 + r() * 0.8)], n * 4);
-    pp.set(drop ? [x, y + 0.5 + r() * 1.3, z, 0] : [x, y, z, 1], n * 4);
+    pp.set(drop ? [x, y + 0.12 + r() * 0.45, z, 0] : [x, y, z, 1], n * 4);
     n++;
   }
   for (let i = n; i < NP; i++) { hp.set([0, -5, 0, 0], i * 4); pp.set([0, -5, 0, 3], i * 4); }
@@ -204,7 +207,7 @@ export function placeDrops() {
     n++;
   }
   drP.value.needsUpdate = true; drC.value.needsUpdate = true;
-  dropSp.visible = n > 0;
+  dropSp.visible = false; // 녹은 방울 입자는 알갱이처럼 보여서 끄고, 녹는 표현은 아이싱 번짐(spreadPass)으로만
 }
 
 // ---------------------------------------------------------------
