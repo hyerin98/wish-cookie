@@ -23,17 +23,17 @@ export const steamUpdate = Fn(() => {
   const p = sPos.element(instanceIndex), L = sLife.element(instanceIndex), fi = instanceIndex.toFloat();
   If(L.x.greaterThan(0), () => {
     const age = float(1).sub(L.x.div(L.y.max(0.001)));
-    L.x.subAssign(deltaTime.mul(steamU.blow.mul(1.4).add(1)));
+    L.x.subAssign(uDt.mul(steamU.blow.mul(1.4).add(1)));
     // 위로 피어오르다 퍼지는 소용돌이 + 바람(뒤쪽 -z, 약간 위)
     const curl = sin(time.mul(1.7).add(fi.mul(0.37)).add(p.y.mul(3.0))).mul(0.22);
-    p.y.addAssign(deltaTime.mul(float(0.75).sub(steamU.blow.mul(0.25)).add(age.mul(0.2))));
-    p.x.addAssign(deltaTime.mul(curl.add(hash(fi.add(9)).sub(0.5).mul(0.2))));
-    p.z.subAssign(deltaTime.mul(steamU.blow.mul(3.2).mul(age.mul(0.8).add(0.4))).sub(deltaTime.mul(sin(time.add(fi)).mul(0.08))));
+    p.y.addAssign(uDt.mul(float(0.75).sub(steamU.blow.mul(0.25)).add(age.mul(0.2))));
+    p.x.addAssign(uDt.mul(curl.add(hash(fi.add(9)).sub(0.5).mul(0.2))));
+    p.z.subAssign(uDt.mul(steamU.blow.mul(3.2).mul(age.mul(0.8).add(0.4))).sub(uDt.mul(sin(time.add(fi)).mul(0.08))));
   }).Else(() => {
-    If(hash(fi.add(time.mul(613.7))).lessThan(steamU.emit.mul(deltaTime).mul(0.09)), () => {
+    If(hash(fi.add(time.mul(613.7))).lessThan(steamU.emit.mul(uDt).mul(0.08)), () => {
       const mx = hash(fi.mul(1.37).add(time.mul(91.3))).sub(0.5), mz = hash(fi.mul(2.11).add(time.mul(57.9))).sub(0.5);
       p.assign(vec4(steamU.cen.x.add(mx.mul(steamU.area.x)), steamU.cen.y, steamU.cen.z.add(mz.mul(steamU.area.y)), 0));
-      const lf = hash(fi.mul(3.3).add(time)).mul(1.2).add(1.4);
+      const lf = hash(fi.mul(3.3).add(time)).mul(1.2).add(1.6);
       L.assign(vec4(lf, lf, 0, 0));
     });
   });
@@ -42,9 +42,10 @@ export const steamUpdate = Fn(() => {
   const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
   const L = sLife.toAttribute(), k = float(1).sub(L.x.div(L.y.max(0.001)));
   m.positionNode = sPos.toAttribute().xyz;
-  m.colorNode = color('#fff7ee');
-  m.opacityNode = texture(steamTex, uv()).a.mul(sin(k.mul(Math.PI))).mul(0.2).mul(stepN(0.0001, L.x));
-  m.scaleNode = k.mul(0.9).add(0.22);
+  // 밝은 종이 위에서도 보이게: 살짝 회색빛 도는 연기, 올라갈수록 커지고 옅어져요
+  m.colorNode = mix(color('#d9d1c8'), color('#f4efe9'), k);
+  m.opacityNode = texture(steamTex, uv()).a.mul(sin(k.sqrt().mul(Math.PI))).mul(0.26).mul(stepN(0.0001, L.x));
+  m.scaleNode = k.mul(0.75).add(0.18);
   var steamSp = new THREE.Sprite(m); steamSp.count = NS; steamSp.frustumCulled = false; steamSp.renderOrder = 4;
 }
 export const steam = steamSp;

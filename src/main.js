@@ -6,7 +6,7 @@ import { syncUniforms, P } from './core/params.js';
 import { applyLighting } from './scene/lighting.js';
 import { updateKitchen, kitchen } from './scene/kitchen.js';
 import { updateOven, oven } from './scene/oven.js';
-import { snow, snowInit, snowUpdate } from './fx/particles.js';
+import { snow, snowInit, snowUpdate, steamUpdate, steam, steamU } from './fx/particles.js';
 import { updateCamera, rig, view, VIEWS } from './scene/camera.js';
 import { postU, render, FX, buildOutput } from './render/post.js';
 import { layout } from './app/layout.js';
@@ -41,7 +41,13 @@ for (const g of [kitchen, oven]) { const groups = []; g.traverse((o) => { if (o.
 // 지금 보이는 물체는 로딩 화면 동안 비동기로 컴파일하고(메인 스레드를 막지 않게),
 // 나중에 등장하는 물체(슈가, 부스러기, 쪽지 등)는 화면을 띄운 뒤 뒤에서 하나씩 준비해요
 async function warmup() {
+  // 지금 화면 밖(오븐 안쪽 등)에 있는 것도 미리 컴파일해 두어야, 카메라가 오븐 쪽으로 갈 때 멈칫하지 않아요
+  const culled = [];
+  scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
   try { await renderer.compileAsync(scene, camera); } catch (e) { /* 미지원이면 첫 프레임에서 */ }
+  culled.forEach((o) => { o.frustumCulled = true; });
+  // 연기 계산 셰이더도 미리 한 번 돌려서 처음 나올 때 멈칫하지 않게
+  try { renderer.compute(steamUpdate); } catch (e) {}
   window.__prog?.(92);
 }
 async function warmHidden() {
@@ -58,6 +64,7 @@ async function warmHidden() {
 }
 
 // ---------- 루프 ----------
+const panelEl = document.getElementById('panel');
 const timer = new THREE.Timer(); timer.connect(document);
 let frames = 0, acc = 0, dprDrops = 0, lastSwitch = 0;
 addEventListener('wc:step', () => { lastSwitch = performance.now(); });
@@ -72,7 +79,8 @@ function loop() {
   postU.focus.value = rig.focus;
   postU.range.value = P.dofRange * Math.max(1, rig.dist / 5.5); // 멀리 볼수록 초점 범위도 넓게
   if (!reduceMotion) renderer.compute(snowUpdate);
-  if (Q.shadowEvery > 1 && window.__frames % Q.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+  // 그림자는 가벼운 단계에선 격프레임 갱신, 단 쟁반을 옮기는 연출 중엔 매 프레임 (안 그러면 그림자가 뚝뚝 끊겨 보여요)
+  if (Q.shadowEvery > 1 && (panelEl.classList.contains('busy') || window.__frames % Q.shadowEvery === 0)) renderer.shadowMap.needsUpdate = true;
   render();
   // 너무 느리면 해상도를 조금씩 낮춰요 (화질 단계 고정 ?q= 일 땐 그대로)
   frames++; acc += dt;
@@ -80,7 +88,9 @@ function loop() {
     const fps = frames / acc; frames = 0; acc = 0;
     // 50fps 아래로 버티면 그리는 해상도를 단계적으로 낮춰요 (최대 4번). 화면 전환 직후의 일시적 끊김은 무시
     // 느리면: 먼저 무거운 효과(심도 → 빛번짐)를 끄고, 그래도 느리면 해상도를 조금씩 (단계별 하한까지만)
-    if (!FLAGS.quality && fps < 48 && dprDrops < 5 && performance.now() - lastSwitch > 2500) {
+    // 오븐에 넣고 꺼내는 등 연출 중(busy)에는 화질을 바꾸지 않아요: 파이프라인 재구성 자체가 끊김을 만들어서
+    const busyNow = panelEl.classList.contains('busy');
+    if (!FLAGS.quality && !busyNow && fps < 48 && dprDrops < 5 && performance.now() - lastSwitch > 2500) {
       if (FX.dof) { FX.dof = false; buildOutput(); }
       else if (FX.bloom && dprDrops >= 2) { FX.bloom = false; buildOutput(); }
       else { perf.scale *= 0.88; layout(); }
@@ -108,4 +118,4 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
   setTimeout(() => { $('loader').classList.add('out'); setTimeout(ready, 450); setTimeout(warmHidden, 900); }, 250);
 }));
 if (FLAGS.dev) import('./dev/panel.js').then((m) => m.devPanel());
-window.__wc = { Q, renderer, scene, bakers, tray, rig, view, VIEWS };
+window.__wc = { Q, renderer, scene, bakers, tray, rig, view, VIEWS, steam, steamU, steamUpdate };

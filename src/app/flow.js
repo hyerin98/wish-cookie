@@ -7,7 +7,7 @@ import { SHAPES, SHAPE_KEYS, shapeSVG } from '../cookie/shapes.js';
 import { cookie, halves, ck, buildCookie, refresh, measure, pushGrids, topY, setContactShadow, hAt, sdfAt } from '../cookie/cookie.js';
 import { INKS, BRUSHES, TW, st, seg, strokePath, drawText, replay, snapshot, undo, spreadPass, simplify, ictx, inkT } from '../cookie/icing.js';
 import { uDt, uBlowAcc, uBlowPow, uMelt, uMeltAmt } from '../fx/grids.js';
-import { steam, steamU, sugar, placeSugar, sugarStep, drops, placeDrops, meltStep, crumbs, crumbInit, crumbUpdate, pileClear, crumbU } from '../fx/particles.js';
+import { steam, steamU, steamUpdate, sugar, placeSugar, sugarStep, drops, placeDrops, meltStep, crumbs, crumbInit, crumbUpdate, pileClear, crumbU } from '../fx/particles.js';
 import { tray, cookieMount } from '../scene/tray.js';
 import { oven, door, ovenHeat, OY, RACK, TZ } from '../scene/oven.js';
 import { view, rig } from '../scene/camera.js';
@@ -521,6 +521,9 @@ export function updateFlow(dt, t) {
   steamU.emit.value = S.steamOn * 0.6; steamU.blow.value = S.blowPow;
   tray.getWorldPosition(steamU.cen.value); steamU.cen.value.y += topY();
   steamU.area.value.set(ck.frame.w * 0.75, ck.frame.h * 0.75);
+  // 연기 입자 시뮬레이션 (예전엔 이 호출이 빠져 있어서 연기가 아예 안 나왔어요). 꺼진 뒤에도 남은 연기가 사라질 때까지 4초 더
+  if (S.steamOn > 0) S.steamT = t;
+  if (t - (S.steamT ?? -99) < 4) renderer.compute(steamUpdate);
   if (crumbs.visible) renderer.compute(crumbUpdate);
 }
 

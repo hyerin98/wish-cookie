@@ -180,7 +180,7 @@ function bubbleEl(b) {
 export function say(b, text, ms = 2600) {
   const el = bubbleEl(b);
   el.firstChild.textContent = text;
-  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  el.classList.remove('on'); b.bw = el.offsetWidth; b.bh = el.offsetHeight; el.classList.add('on');
   b.goal.talk = 1; clearTimeout(b.sayT); clearTimeout(b.talkT);
   b.talkT = setTimeout(() => { b.goal.talk = 0; }, Math.min(ms, 1400));
   if (ms > 0) b.sayT = setTimeout(() => el.classList.remove('on'), ms);
@@ -211,12 +211,18 @@ export function tapBaker(e) {
 }
 
 // ---------- 매 프레임 ----------
-const head = new THREE.Vector3(), wp = new THREE.Vector3(), cr = { l: 0, t: 0, w: 1, h: 1 };
+const head = new THREE.Vector3(), wp = new THREE.Vector3(), cr = { l: 0, t: 0, w: 1, h: 1, W: 1, ok: false };
+// 화면 크기는 바뀔 때만 다시 재요 (매 프레임 레이아웃 읽기 → 끊김 원인)
+const remeasure = () => { cr.ok = false; };
+addEventListener('resize', remeasure); addEventListener('orientationchange', remeasure);
 const STRIDE = 0.075; // 한 걸음(캐릭터 좌표): 이동한 거리만큼만 다리가 움직여요
 export function updateBakers(dt, t, wind = 0) {
   const f = 1 - Math.exp(-dt * 9);
-  const r = canvas.getBoundingClientRect(), a = app.getBoundingClientRect();
-  cr.l = r.left - a.left; cr.t = r.top - a.top; cr.w = r.width; cr.h = r.height;
+  cr.age = (cr.age || 0) + dt; if (cr.age > 0.5) { cr.age = 0; cr.ok = false; }
+  if (!cr.ok) {
+    const r = canvas.getBoundingClientRect(), a = app.getBoundingClientRect();
+    cr.l = r.left - a.left; cr.t = r.top - a.top; cr.w = r.width; cr.h = r.height; cr.W = a.width; cr.ok = true;
+  }
   for (const b of bakers) {
     const p = b.pose, g = b.goal; g.brace = wind;
     // 실제 이동 → 걸음 (앞뒤/옆 성분 분리)
@@ -272,12 +278,13 @@ export function updateBakers(dt, t, wind = 0) {
       head.project(camera);
       const vis = b.root.visible && head.z < 1 && Math.abs(head.x) < 1.05 && Math.abs(head.y) < 1.05;
       const x = cr.l + (head.x * 0.5 + 0.5) * cr.w, y = cr.t + (-head.y * 0.5 + 0.5) * cr.h;
-      const half = el.offsetWidth / 2, W = a.width;
+      const half = (b.bw || 120) / 2, bh = b.bh || 40, W = cr.W;
       const cx = Math.min(W - 8 - half, Math.max(8 + half, x));
-      const cy = Math.max(el.offsetHeight + 6, y);
-      el.style.transform = `translate(${(cx - half).toFixed(1)}px, ${(cy - el.offsetHeight).toFixed(1)}px)`;
-      el.style.setProperty('--tail', `${(x - cx + half).toFixed(1)}px`);
-      el.classList.toggle('off', !vis);
+      const cy = Math.max(bh + 6, y);
+      el.style.transform = `translate(${(cx - half).toFixed(1)}px, ${(cy - bh).toFixed(1)}px)`;
+      const tail = (x - cx + half).toFixed(0);
+      if (tail !== b.tail) { b.tail = tail; el.style.setProperty('--tail', tail + 'px'); }
+      if (b.bubOff !== !vis) { b.bubOff = !vis; el.classList.toggle('off', !vis); }
     }
   }
 }
