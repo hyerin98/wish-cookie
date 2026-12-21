@@ -1,10 +1,3 @@
-// 글꼴은 직접 번들해요 (외부 CDN 없이도 동작)
-import '@fontsource/gowun-batang/400.css';
-import '@fontsource/gowun-batang/700.css';
-import '@fontsource/gowun-dodum/400.css';
-import '@fontsource/jua/400.css';
-import '@fontsource/cormorant-garamond/latin-500-italic.css';
-import '@fontsource/cormorant-garamond/latin-600-italic.css';
 import * as THREE from 'three/webgpu';
 import { $, tickTweens } from './core/utils.js';
 import { FLAGS, reduceMotion } from './core/env.js';
@@ -57,6 +50,8 @@ document.addEventListener('visibilitychange', () => {
   else { timer.reset?.(); renderer.setAnimationLoop(loop); }
 });
 
+// 글꼴: 기본은 번들(@fontsource), VITE_FONTS=cdn 빌드(아티팩트 미리보기용)는 Google Fonts
+if (import.meta.env.VITE_FONTS !== 'cdn') import('./fonts.js');
 await boot();
 requestAnimationFrame(() => requestAnimationFrame(() => $('loader').classList.add('out')));
 if (FLAGS.dev) import('./dev/panel.js').then((m) => m.devPanel());

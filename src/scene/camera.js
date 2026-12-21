@@ -46,7 +46,9 @@ export function updateCamera(dt, t) {
   camera.updateProjectionMatrix();
   const tv = Math.tan(P.fov * D2R / 2);
   const halfV = Math.atan(tv * free.h / H), halfH = Math.atan(tv * (W / H) * free.w / W);
-  const dist = cur.r * P.camDist / Math.sin(Math.min(halfV, halfH));
+  // 가로 화면은 조금 물러나서 부엌 공간이 함께 보이게
+  const landK = W / H > 1.05 ? 1.28 : 1;
+  const dist = cur.r * P.camDist * landK / Math.sin(Math.min(halfV, halfH));
   const sway = reduceMotion ? 0 : Math.sin(t * 0.21) * 1.2 + Math.sin(t * 0.13) * 0.6;
   const yaw = (cur.yaw + sway) * D2R, pitch = cur.pitch * D2R;
   camera.position.set(cur.t.x + Math.sin(yaw) * Math.cos(pitch) * dist, cur.t.y + Math.sin(pitch) * dist, cur.t.z + Math.cos(yaw) * Math.cos(pitch) * dist);

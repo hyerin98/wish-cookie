@@ -63,7 +63,7 @@ export function undo() { const u = st.undo.pop(); if (!u) return false; ictx.put
 // 굽는 동안 아이싱이 살짝 퍼져요
 export function spreadPass(r) {
   const tmp = cvs(TW), tg = tmp.getContext('2d'); tg.drawImage(ink, 0, 0);
-  ictx.globalAlpha = 0.4;
+  ictx.globalAlpha = 0.3;
   for (let a = 0; a < 8; a++) ictx.drawImage(tmp, Math.cos(a * Math.PI / 4) * r, Math.sin(a * Math.PI / 4) * r);
   ictx.globalAlpha = 1;
 }

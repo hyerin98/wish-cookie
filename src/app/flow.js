@@ -239,7 +239,7 @@ export function show(s) {
 }
 
 // ---------- 굽기 ----------
-const bakeTarget = () => { const c = Math.min(ck.coverage, 0.45); return { puff: 0.55 + c * 2.2, wide: 0.03 + c * 0.22, passes: ck.coverage < 0.03 ? 1 : Math.min(6, Math.round(2 + ck.coverage * 18)) }; };
+const bakeTarget = () => { const c = Math.min(ck.coverage, 0.45); return { puff: 0.55 + c * 2.2, wide: 0.03 + c * 0.22, passes: ck.coverage < 0.12 ? 1 : Math.min(5, Math.round(1 + ck.coverage * 12)) }; };
 const IN_Y = OY + RACK;
 async function slideIn() {
   await tween(700, (k) => door.rotation.x = ease(k) * Math.PI / 2);

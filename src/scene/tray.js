@@ -6,7 +6,7 @@ import { scene } from '../core/renderer.js';
 // 베이킹 팬(알루미늄) + 유산지. 쿠키·슈가·부스러기·쪽지가 이 그룹에 붙어요.
 export const tray = new THREE.Group(); scene.add(tray);
 {
-  const alu = new THREE.MeshStandardNodeMaterial({ metalness: 0.85 });
+  const alu = new THREE.MeshStandardNodeMaterial({ metalness: 0.85, envMapIntensity: 2.2 });
   const brushed = mx_fractal_noise_float(vec3(positionLocal.x.mul(1.5), positionLocal.z.mul(90), 0), 2, 2, 0.5);
   alu.colorNode = mix(color('#b9b6b0'), color('#d9d6cf'), brushed.mul(0.5).add(0.5));
   alu.roughnessNode = brushed.mul(0.06).add(0.32);

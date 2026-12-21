@@ -169,10 +169,10 @@ export const meltStep = Fn(() => {
     const free = stepN(hash(fi.mul(1.91)), uMeltAmt.mul(uMelt));
     v.x.assign(v.x.sub(gx.mul(6).mul(free).mul(uDt)).mul(0.94));
     v.z.assign(v.z.sub(gz.mul(6).mul(free).mul(uDt)).mul(0.94));
-    p.x.addAssign(v.x.mul(uDt)); p.z.addAssign(v.z.mul(uDt));
-    const sd = sampleGrid(dBuf, p.x, p.z);
-    If(sd.lessThan(-0.025), () => { p.y.assign(0.004); v.assign(vec4(0)); })
-      .Else(() => { p.y.assign(sampleGrid(hBuf, p.x, p.z).max(0).add(p.w.mul(0.3))); });
+    const nx = p.x.add(v.x.mul(uDt)).toVar(), nz = p.z.add(v.z.mul(uDt)).toVar();
+    // 가장자리에 닿으면 멈춰서 테두리에 맺혀요 (쟁반으로 흘러내리지 않게)
+    If(sampleGrid(dBuf, nx, nz).greaterThan(0.02), () => { p.x.assign(nx); p.z.assign(nz); }).Else(() => { v.assign(vec4(0)); });
+    p.y.assign(sampleGrid(hBuf, p.x, p.z).max(0).add(p.w.mul(0.3)));
   });
 })().compute(ND);
 {
@@ -248,7 +248,7 @@ export const crumbUpdate = Fn(() => {
   const fi = instanceIndex.toFloat();
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85 });
   // 크기·모양 제각각 (납작하거나 길쭉한 조각), 색은 속살~겉면 사이
-  const size = hash(fi.add(23)).pow(2.2).mul(0.032).add(0.007);
+  const size = hash(fi.add(23)).pow(3.0).mul(0.026).add(0.004);
   const stretch = vec3(hash(fi.add(41)).mul(0.9).add(0.6), hash(fi.add(43)).mul(0.5).add(0.45), hash(fi.add(47)).mul(0.9).add(0.6));
   m.positionNode = positionLocal.mul(stretch).mul(size).add(cPos.element(instanceIndex).xyz);
   m.colorNode = mix(color('#e9c48d'), color('#b5733a'), hash(fi.add(53)));

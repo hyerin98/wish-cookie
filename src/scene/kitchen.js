@@ -159,7 +159,7 @@ export const garland = new THREE.Group(); kitchen.add(garland);
   mesh(rbox(3.6, 0.1, 0.8, 0.03), wood, kitchen, x0, y0, z);
   for (const dx of [-1.4, 1.4]) mesh(rbox(0.08, 0.4, 0.5, 0.02), wood, kitchen, x0 + dx, y0 - 0.25, WALL_Z + 0.27);
   const glassM = new THREE.MeshStandardMaterial({ color: '#f3efe6', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.0, depthWrite: false });
-  const lidM = new THREE.MeshStandardMaterial({ color: '#c79a48', metalness: 0.9, roughness: 0.3 });
+  const lidM = new THREE.MeshStandardMaterial({ color: '#c79a48', metalness: 0.9, roughness: 0.3, envMapIntensity: 2.5 });
   const ckM = new THREE.MeshStandardMaterial({ color: '#c98b4c', roughness: 0.8 });
   const icM = new THREE.MeshStandardMaterial({ color: '#f5efe2', roughness: 0.4 });
   [[-0.95, 0.42, 0.85], [0.05, 0.34, 1.1], [1.0, 0.3, 0.7]].forEach(([dx, rad, hgt], j) => {
@@ -176,7 +176,7 @@ export const candle = new THREE.Group(); kitchen.add(candle);
 export let candleLight, flame;
 {
   candle.position.set(-2.85, TABLE_Y, -1.05);
-  const brass = new THREE.MeshStandardMaterial({ color: '#c9a04f', metalness: 0.95, roughness: 0.28 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#c9a04f', metalness: 0.95, roughness: 0.28, envMapIntensity: 2.5 });
   mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.05, 32), brass, candle, 0, 0.025, 0);
   const wax = new THREE.MeshPhysicalMaterial({ color: '#f4ead8', roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#fff0d8') });
   mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.72, 28), wax, candle, 0, 0.41, 0);
@@ -214,7 +214,7 @@ export let candleLight, flame;
   }
   outer.holes.push(inner);
   const geo = new THREE.ExtrudeGeometry(outer, { depth: 0.16, bevelEnabled: false, curveSegments: 1 });
-  const cut = mesh(geo, new THREE.MeshStandardMaterial({ color: '#d8d6d0', metalness: 1, roughness: 0.25 }), kitchen, 2.45, TABLE_Y, 1.45);
+  const cut = mesh(geo, new THREE.MeshStandardMaterial({ color: '#d9c7a8', metalness: 1, roughness: 0.28, envMapIntensity: 3 }), kitchen, 2.45, TABLE_Y, 1.45);
   cut.rotation.set(-Math.PI / 2, 0, 0.4);
 }
 {

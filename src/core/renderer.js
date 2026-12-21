@@ -35,7 +35,7 @@ export const Q = {
   N: tier === 'high' ? 180 : 140,             // 쿠키 높이맵 격자
   sugar: GPU ? (tier === 'high' ? 60000 : 30000) : 12000,
   drops: GPU ? 16000 : 5000,
-  crumbs: GPU ? (tier === 'high' ? 6000 : 3500) : 1200,
+  crumbs: GPU ? (tier === 'high' ? 4500 : 2600) : 1000,
   steam: GPU ? 2400 : 1200,
   snow: GPU ? 3000 : 800,
   pile: GPU                                   // 부스러기 쌓기(atomic)는 WebGPU에서만

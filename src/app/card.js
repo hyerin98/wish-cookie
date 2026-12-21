@@ -16,9 +16,9 @@ export async function openCard(S) {
   const saved = { pos: camera.position.clone(), q: camera.quaternion.clone(), view: camera.view && { ...camera.view }, aspect: camera.aspect, fov: camera.fov, focus: postU.focus.value };
   const sv = steam.visible; steam.visible = false;
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
-  camera.clearViewOffset(); camera.aspect = W / H; camera.fov = 26;
-  camera.position.set(0.0, 4.4, 4.6); camera.lookAt(0, 0.12, -0.25); camera.updateProjectionMatrix();
-  postU.focus.value = camera.position.distanceTo({ x: 0, y: 0.12, z: -0.25 });
+  camera.clearViewOffset(); camera.aspect = W / H; camera.fov = 32;
+  camera.position.set(0.0, 4.8, 3.9); camera.lookAt(0, 0.1, 0.05); camera.updateProjectionMatrix();
+  postU.focus.value = camera.position.distanceTo({ x: 0, y: 0.1, z: 0.05 });
   pipeline.render();
   g.drawImage(renderer.domElement, 0, 0, W, H);
   steam.visible = sv;

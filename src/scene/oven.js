@@ -17,7 +17,7 @@ export const TZ = OZ + 0.1;                   // 쟁반이 오븐 안에서 놓�
 export const oven = new THREE.Group(); oven.position.set(0, OY, OZ); scene.add(oven);
 
 const enamel = new THREE.MeshPhysicalMaterial({ color: '#e4d2b3', roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.12 });
-const chrome = new THREE.MeshStandardMaterial({ color: '#ece9e3', metalness: 1, roughness: 0.17 });
+const chrome = new THREE.MeshStandardMaterial({ color: '#ece9e3', metalness: 1, roughness: 0.17, envMapIntensity: 2.6 });
 const berry = new THREE.MeshPhysicalMaterial({ color: '#7a1c27', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
 const innerM = new THREE.MeshStandardNodeMaterial({ roughness: 0.55 });
 innerM.colorNode = color('#2a201b');

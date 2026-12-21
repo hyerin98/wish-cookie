@@ -20,6 +20,7 @@
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
 * { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); -webkit-tap-highlight-color: transparent; }
 body { color: var(--ink); font-family: var(--sans); }
 button { font: inherit; color: inherit; }
@@ -153,8 +154,8 @@ label.f input, label.f textarea { font-size: 1.22em; letter-spacing: 0; }
 @keyframes breathe { 50% { transform: scale(1.08); box-shadow: 0 0 3.4em rgba(240, 170, 90, .55); } }
 #err { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 2em; text-align: center; color: var(--ivory); font: 1.1em/1.6 var(--serif); background: var(--night); }
 #err[hidden] { display: none; }
-#toast { position: absolute; left: 50%; top: calc(1em + env(safe-area-inset-top)); transform: translate(-50%, -150%); padding: .6em 1.1em; border-radius: 99px; background: rgba(46, 33, 27, .92); color: var(--ivory); font-size: .88em; transition: transform .45s var(--ease); z-index: 8; white-space: nowrap; }
-#toast.on { transform: translate(-50%, 0); }
+#toast { position: absolute; left: 50%; top: calc(1em + env(safe-area-inset-top)); transform: translate(-50%, -150%); padding: .6em 1.1em; border-radius: 99px; background: rgba(46, 33, 27, .92); color: var(--ivory); font-size: .88em; transition: transform .45s var(--ease), opacity .3s; z-index: 8; white-space: nowrap; opacity: 0; visibility: hidden; }
+#toast.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 .btn svg { width: 1.15em; height: 1.15em; flex: none; }
