@@ -1,6 +1,6 @@
 import { $, cvs } from '../core/utils.js';
 import { renderer, camera, fitPixelRatio } from '../core/renderer.js';
-import { pipeline, postU, captureFrame } from '../render/post.js';
+import { drawFrame, postU, captureFrame } from '../render/post.js';
 import { steam, sugar } from '../fx/particles.js';
 import { layout, L } from './layout.js';
 import { rig } from '../scene/camera.js';
@@ -27,7 +27,7 @@ export async function openCard(S) {
     camera.setViewOffset(W, H, 0, 46, W, H); camera.aspect = W / H; camera.fov = fov;
     camera.position.set(0, topY() + Math.sin(pitch) * dist, Math.cos(pitch) * dist); camera.lookAt(0, topY(), 0); camera.updateProjectionMatrix();
     postU.focus.value = dist;
-    pipeline.render();
+    drawFrame();
     g.drawImage(renderer.domElement, 0, 0, W, H);
     steam.visible = sv; setVisible(true);
     camera.position.copy(saved.pos); camera.quaternion.copy(saved.q); camera.aspect = saved.aspect; camera.fov = saved.fov; postU.focus.value = saved.focus;

@@ -4,7 +4,7 @@ import { renderer, scene, camera, canvas, GPU } from '../core/renderer.js';
 import { U } from '../core/params.js';
 import { reduceMotion } from '../core/env.js';
 import { SHAPES, SHAPE_KEYS, shapeSVG } from '../cookie/shapes.js';
-import { cookie, halves, ck, buildCookie, refresh, measure, pushGrids, topY, setContactShadow, hAt, sdfAt } from '../cookie/cookie.js';
+import { cookie, halves, ck, buildCookie, refresh, measure, pushGrids, topY, setContactShadow, hAt, sdfAt, sdfAtPx } from '../cookie/cookie.js';
 import { INKS, BRUSHES, TW, st, seg, strokePath, drawText, replay, snapshot, undo, spreadPass, simplify, ictx, inkT } from '../cookie/icing.js';
 import { uDt, uBlowAcc, uBlowPow, uMelt, uMeltAmt } from '../fx/grids.js';
 import { steam, steamU, steamUpdate, sugar, placeSugar, sugarStep, drops, placeDrops, meltStep, crumbs, crumbInit, crumbUpdate, pileClear, crumbU } from '../fx/particles.js';
@@ -29,6 +29,8 @@ const flow = $('flow'), panel = $('panel'), header = document.querySelector('.to
   if (sb) { sb.classList.toggle('off', isMuted()); sb.onclick = () => { setMuted(!isMuted()); sb.classList.toggle('off', isMuted()); }; }
   document.addEventListener('click', (e) => { if (e.target.closest?.('.btn, [data-k], [data-c], [data-b]')) sfx('tap'); });
 }
+// 모양마다 글자가 잘리지 않고 읽히는 최대 글자 수 (좁은 모양일수록 적게)
+const TEXT_MAX = { person: 5, tree: 4, star: 6, mitten: 6, heart: 8, round: 10, free: 8 };
 export const S = { step: 'boot', mode: 'send', shapeKey: 'person', letter: { m: '', to: '', fr: '' }, link: '', data: null, previewing: false, heat: 0, steamOn: 0, held: false, blowPow: 0, dirty: false, pending: false, lastFull: 0 };
 
 const setTitle = (s) => { $('title').textContent = s; };
@@ -187,7 +189,7 @@ export function show(s) {
     view('write'); steps(2); setTitle('아이싱으로 꾸미기'); setStatus('');
     flow.innerHTML = `<div class="tools"><div class="swatches">${INKS.map(([n, c], i) => `<button class="sw${i === st.ink ? ' on' : ''}" data-c="${i}" style="background:${c}" aria-label="${n} 아이싱" title="${n}"></button>`).join('')}</div>
       <div class="sizes">${BRUSHES.map((w, i) => `<button class="chip${w === st.brush ? ' on' : ''}" data-b="${w}" aria-label="${['가늘게', '보통', '굵게'][i]}"><i style="width:${6 + i * 4}px;height:${6 + i * 4}px"></i></button>`).join('')}</div></div>
-      <div class="field-row"><input type="text" id="word" maxlength="24" placeholder="글자 올리기 (예: Merry X-mas)" aria-label="쿠키에 올릴 글자"><button class="btn icon" id="addt" aria-label="글자 올리기">${I.text}</button></div>
+      <div class="field-row"><input type="text" id="word" maxlength="${TEXT_MAX[S.shapeKey] || 8}" placeholder="글자 올리기 (${TEXT_MAX[S.shapeKey] || 8}자까지)" aria-label="쿠키에 올릴 글자"><button class="btn icon" id="addt" aria-label="글자 올리기">${I.text}</button></div>
       <div class="meter"><span>아이싱</span><div class="bar"><i id="cov"></i></div><button class="btn icon ghost" id="undo" aria-label="되돌리기">${I.undo}</button><button class="btn icon ghost" id="clr" aria-label="다 지우기">${I.trash}</button></div>
       <p class="hint" id="warn"></p>
       <div class="row"><button class="btn ghost icon" id="prev" aria-label="모양 다시 고르기">${I.back}</button><button class="btn main" id="next">속에 넣을 쪽지 쓰기</button></div>`;
@@ -196,7 +198,7 @@ export function show(s) {
     $('addt').onclick = async () => {
       const v = $('word').value.trim(); if (!v) return; $('word').value = '';
       snapshot(); st.ops.push({ t: 'x', c: st.ink, s: v });
-      await drawText(v, INKS[st.ink][1], ck.frame, ck.S); refresh(); meter();
+      await drawText(v, INKS[st.ink][1], ck.frame, ck.S, sdfAtPx); refresh(); meter();
     };
     $('word').onkeydown = (e) => { if (e.key === 'Enter') $('addt').click(); };
     $('undo').onclick = () => { if (undo()) { refresh(); meter(); } };
@@ -416,7 +418,7 @@ export async function startReceive(d, isPreview) {
   buildCookie(SHAPES[S.shapeKey][1]);
   hush(); placeAtOven();
   cookie.scale.setScalar(1);
-  await replay(d.o, ck.frame, ck.S); st.ops = d.o.slice();
+  await replay(d.o, ck.frame, ck.S, sdfAtPx); st.ops = d.o.slice();
   refresh(); measure();
   const { puff: P0, wide, passes } = bakeTarget();
   for (let i = 0; i < passes; i++) spreadPass(3.5);

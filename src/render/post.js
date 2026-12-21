@@ -17,7 +17,7 @@ export const postU = {
   focus: uniform(6), range: uniform(P.dofRange), bokeh: uniform(P.dofBokeh),
   bloomStrength: null, aoPass: null, bloomPass: null
 };
-export const FX = { ao: Q.ao, dof: Q.dof, bloom: true };
+export const FX = { ao: Q.ao, dof: Q.dof, bloom: !Q.direct };
 
 const scenePass = pass(scene, camera, { samples: Q.msaa });
 let prePass = null, aoPass = null;
@@ -36,6 +36,7 @@ if (Q.ao) {
 }
 
 export function buildOutput() {
+  if (Q.direct) return; // 휴대폰: 후처리 없음
   scenePass.contextNode = Q.ao && FX.ao ? builtinAOContext(aoPass.getTextureNode().sample(screenUV).r) : null;
   scenePass.needsUpdate = true;
   let col = scenePass.getTextureNode('output');
@@ -64,5 +65,6 @@ export const hooks = { capture: null };
 export function captureFrame(fn) { return new Promise((res) => { hooks.capture = () => res(fn()); }); }
 export function render() {
   if (hooks.capture) { const f = hooks.capture; hooks.capture = null; f(); return; }
-  pipeline.render();
+  drawFrame();
 }
+export function drawFrame() { if (Q.direct) renderer.render(scene, camera); else pipeline.render(); }

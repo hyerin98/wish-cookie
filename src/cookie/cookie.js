@@ -222,6 +222,14 @@ export function updateHeights() {
 export function refresh() { refreshInk(); updateHeights(); }
 export const topY = () => T0 + ck.puff * 0.31;
 
+// 아이싱 캔버스 픽셀(px, py) → 쿠키 안쪽 거리(월드). 글자 자리 찾기용
+export function sdfAtPx(px, py) {
+  const gx = px / TW * N, gz = py / TW * N;
+  if (gx < 0 || gz < 0 || gx > N || gz > N) return -1;
+  const x0 = Math.floor(gx), z0 = Math.floor(gz), x1 = Math.min(N, x0 + 1), z1 = Math.min(N, z0 + 1), fx = gx - x0, fz = gz - z0;
+  const R = N + 1;
+  return (sdfV[z0 * R + x0] * (1 - fx) + sdfV[z0 * R + x1] * fx) * (1 - fz) + (sdfV[z1 * R + x0] * (1 - fx) + sdfV[z1 * R + x1] * fx) * fz;
+}
 export function measure() {
   let n = 0, m = 0;
   for (let i = 0; i < G1; i++) if (sdfV[i] > 0) { m++; if (inkV[i] > 0.15) n++; }

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { color, mix, mx_fractal_noise_float, mx_worley_noise_float, positionLocal, normalLocal, smoothstep, float } from 'three/tsl';
 import { $, mesh, cvs, tex, tween, ease, mergeChildren } from '../core/utils.js';
-import { scene, camera, canvas } from '../core/renderer.js';
+import { scene, camera, canvas, Q } from '../core/renderer.js';
 import { reduceMotion } from '../core/env.js';
 import { tray } from './tray.js';
 import { TABLE_Y } from './kitchen.js';
@@ -30,8 +30,9 @@ const pipe = (pts, r = 0.009, closed = false) => new THREE.TubeGeometry(new THRE
 // 진저브레드 반죽: 기공 + 구움색(가장자리 진하게) + 설탕 윤기
 const ginger = new THREE.MeshStandardNodeMaterial({ roughness: 0.66 });
 {
-  const n = mx_fractal_noise_float(positionLocal.mul(30), 3, 2, 0.5).mul(0.5).add(0.5);
-  const pit = smoothstep(0.0, 0.16, mx_worley_noise_float(positionLocal.mul(90))).oneMinus();
+  // 휴대폰(lite): 노이즈 한 겹만, 기공(worley)은 생략 — 픽셀마다 계산이라 무거워요
+  const n = mx_fractal_noise_float(positionLocal.mul(30), Q.lite ? 1 : 3, 2, 0.5).mul(0.5).add(0.5);
+  const pit = Q.lite ? float(0) : smoothstep(0.0, 0.16, mx_worley_noise_float(positionLocal.mul(90))).oneMinus();
   const base = mix(color('#b5652a'), color('#d08c48'), n).mul(float(1).sub(pit.mul(0.18)));
   ginger.colorNode = mix(color('#7a3a17'), base, smoothstep(0.1, 0.8, normalLocal.z.abs()));
 }
