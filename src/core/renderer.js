@@ -33,7 +33,7 @@ export const Q = {
   ao: tier === 'high',
   dof: tier !== 'low',
   N: tier === 'high' ? 180 : 140,             // 쿠키 높이맵 격자
-  sugar: GPU ? (tier === 'high' ? 60000 : 30000) : 12000,
+  sugar: GPU ? (tier === 'high' ? 36000 : 24000) : 12000,
   drops: GPU ? 16000 : 5000,
   crumbs: GPU ? (tier === 'high' ? 4500 : 2600) : 1000,
   steam: GPU ? 2400 : 1200,

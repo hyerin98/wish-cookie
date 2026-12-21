@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { $, tickTweens } from './core/utils.js';
 import { FLAGS, reduceMotion } from './core/env.js';
 import { renderer, scene, Q } from './core/renderer.js';
-import { syncUniforms } from './core/params.js';
+import { syncUniforms, P } from './core/params.js';
 import { applyLighting } from './scene/lighting.js';
 import { updateKitchen } from './scene/kitchen.js';
 import { updateOven } from './scene/oven.js';
@@ -30,6 +30,7 @@ function loop() {
   updateKitchen(t, reduceMotion);
   updateCamera(dt, t);
   postU.focus.value = rig.focus;
+  postU.range.value = P.dofRange * Math.max(1, rig.dist / 5.5); // 멀리 볼수록 초점 범위도 넓게
   if (!reduceMotion) { renderer.compute(dustUpdate); renderer.compute(snowUpdate); }
   render();
   // 너무 느리면 해상도를 조금씩 낮춰요 (화질 단계 고정 ?q= 일 땐 그대로)

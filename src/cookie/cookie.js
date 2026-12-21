@@ -100,7 +100,8 @@ function cookieMaterial(side) {
   return m;
 }
 export const halves = [cookieMaterial(-1), cookieMaterial(1)].map((mat) => {
-  const m = new THREE.Mesh(undefined, mat); m.castShadow = m.receiveShadow = true; cookie.add(m); return m;
+  const g0 = new THREE.PlaneGeometry(0.01, 0.01); g0.setAttribute('aSdf', new THREE.BufferAttribute(new Float32Array(4), 1));
+  const m = new THREE.Mesh(g0, mat); m.castShadow = m.receiveShadow = true; cookie.add(m); return m;
 });
 
 // 쿠키 밑 접촉 그림자 (쟁반에 붙어 있는 느낌)

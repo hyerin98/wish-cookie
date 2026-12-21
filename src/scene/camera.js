@@ -13,21 +13,21 @@ export const VIEWS = {
   shape: { t: [0, 0.2, -0.1], r: 1.75, pitch: 34, yaw: 0 },
   write: { t: [0, 0.1, 0.02], r: 1.6, pitch: 80, yaw: 0 },
   letter: { t: [0, 0.22, -0.1], r: 1.9, pitch: 28, yaw: -10 },
-  oven: { t: [0, 2.05, -6.4], r: 3.25, pitch: 15, yaw: 0 },
-  bake: { t: [0, 1.5, -6.3], r: 2.35, pitch: 11, yaw: 0 },
+  oven: { t: [0, 2.05, -6.4], r: 3.25, pitch: 15, yaw: 0, fo: -1.1 },
+  bake: { t: [0, 1.5, -6.3], r: 2.35, pitch: 11, yaw: 0, fo: -0.6 },
   done: { t: [0, 0.3, -0.2], r: 2.05, pitch: 30, yaw: 8 },
   cool: { t: [0, 0.18, -0.05], r: 1.8, pitch: 42, yaw: 0 },
   crack: { t: [0, 0.2, -0.05], r: 1.85, pitch: 40, yaw: 0 },
   open: { t: [0, 0.6, 0.05], r: 1.95, pitch: 22, yaw: 0 }
 };
-const cur = { t: new THREE.Vector3(0, 0.16, 0), r: 1.72, pitch: 50, yaw: 0 };
-const goal = { t: new THREE.Vector3(0, 0.16, 0), r: 1.72, pitch: 50, yaw: 0 };
+const cur = { t: new THREE.Vector3(0, 0.16, 0), r: 1.72, pitch: 50, yaw: 0, fo: 0 };
+const goal = { t: new THREE.Vector3(0, 0.16, 0), r: 1.72, pitch: 50, yaw: 0, fo: 0 };
 export const rig = { free: { x: 0, y: 0, w: 1, h: 1 }, freeGoal: { x: 0, y: 0, w: 1, h: 1 }, W: 1, H: 1, shake: 0, focus: 6, name: 'shape' };
 
 export function view(name, snap = false) {
   const v = VIEWS[name]; rig.name = name;
-  goal.t.fromArray(v.t); goal.r = v.r; goal.pitch = v.pitch; goal.yaw = v.yaw;
-  if (snap) { cur.t.copy(goal.t); cur.r = goal.r; cur.pitch = goal.pitch; cur.yaw = goal.yaw; Object.assign(rig.free, rig.freeGoal); }
+  goal.t.fromArray(v.t); goal.r = v.r; goal.pitch = v.pitch; goal.yaw = v.yaw; goal.fo = v.fo || 0;
+  if (snap) { cur.t.copy(goal.t); cur.r = goal.r; cur.pitch = goal.pitch; cur.yaw = goal.yaw; cur.fo = goal.fo; Object.assign(rig.free, rig.freeGoal); }
 }
 export function setFree(rect, W, H, snap = false) {
   Object.assign(rig.freeGoal, rect); rig.W = W; rig.H = H;
@@ -36,7 +36,7 @@ export function setFree(rect, W, H, snap = false) {
 const D2R = Math.PI / 180;
 export function updateCamera(dt, t) {
   const f = 1 - Math.exp(-dt * 3.2), ff = 1 - Math.exp(-dt * 7);
-  cur.t.lerp(goal.t, f); cur.r += (goal.r - cur.r) * f; cur.pitch += (goal.pitch - cur.pitch) * f; cur.yaw += (goal.yaw - cur.yaw) * f;
+  cur.t.lerp(goal.t, f); cur.r += (goal.r - cur.r) * f; cur.pitch += (goal.pitch - cur.pitch) * f; cur.yaw += (goal.yaw - cur.yaw) * f; cur.fo += (goal.fo - cur.fo) * f;
   for (const k of ['x', 'y', 'w', 'h']) rig.free[k] += (rig.freeGoal[k] - rig.free[k]) * ff;
   const { W, H, free } = rig;
   camera.fov = P.fov; camera.aspect = W / H;
@@ -58,6 +58,6 @@ export function updateCamera(dt, t) {
     const s = rig.shake * rig.shake * 0.02 * dist;
     camera.position.x += Math.sin(t * 71) * s; camera.position.y += Math.sin(t * 53 + 1) * s;
   }
-  rig.focus = dist;
+  rig.focus = dist + cur.fo; rig.dist = dist;
   camera.far = Math.max(60, dist * 6); camera.updateProjectionMatrix();
 }

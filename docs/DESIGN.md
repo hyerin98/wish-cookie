@@ -62,8 +62,8 @@
 
 | 단계 | 기본 대상 | DPR | 그림자 | AO | DOF | MSAA | 슈가 입자 |
 |---|---|---|---|---|---|---|---|
-| high | 데스크톱 WebGPU | 2 | 2048 | O | O | 4x | 60k |
-| medium | 모바일 WebGPU, 데스크톱 WebGL | 1.75 | 1536 | X | O | 4x | 30k (WebGL 12k) |
+| high | 데스크톱 WebGPU | 2 | 2048 | O | O | 4x | 36k |
+| medium | 모바일 WebGPU, 데스크톱 WebGL | 1.75 | 1536 | X | O | 4x | 24k (WebGL 12k) |
 | low | 모바일 WebGL | 1.25 | 1024 | X | X | FXAA | 12k |
 
 3초 평균이 40fps 아래면 DPR을 단계적으로 낮춰요 (`?q=`로 고정하면 끔).

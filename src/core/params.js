@@ -11,7 +11,7 @@ export const DEFAULTS = {
   shadowRadius: 6,
   aoIntensity: 1.0, aoRadius: 0.4,
   bloomStrength: 0.32, bloomRadius: 0.55, bloomThreshold: 0.9,
-  dofRange: 1.5, dofBokeh: 3.2,
+  dofRange: 2.2, dofBokeh: 2.8,
   cookieDetail: 1.0, edgeBrown: 1.0, icingHeight: 1.0, icingRough: 0.34, icingGloss: 0.5,
   particleScale: 1.0,
   fov: 30, camDist: 1.0
