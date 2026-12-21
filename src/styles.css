@@ -181,3 +181,4 @@ label.f input, label.f textarea { font-size: 1.22em; letter-spacing: 0; }
 .bub.on.off { opacity: 0; }
 body.clean .bub { font-size: 1.1em; }
 .top.hide .snd { pointer-events: none; }
+body.reel .sheet { scrollbar-width: none; } body.reel .sheet::-webkit-scrollbar { display: none; }

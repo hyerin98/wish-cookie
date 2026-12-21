@@ -118,4 +118,4 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
   setTimeout(() => { $('loader').classList.add('out'); setTimeout(ready, 450); setTimeout(warmHidden, 900); }, 250);
 }));
 if (FLAGS.dev) import('./dev/panel.js').then((m) => m.devPanel());
-window.__wc = { Q, renderer, scene, bakers, tray, rig, view, VIEWS, steam, steamU, steamUpdate };
+window.__wc = { Q, renderer, scene, camera, bakers, tray, rig, view, VIEWS, steam, steamU, steamUpdate };

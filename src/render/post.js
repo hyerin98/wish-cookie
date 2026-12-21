@@ -64,6 +64,7 @@ export function applyPost() {
 export const hooks = { capture: null };
 export function captureFrame(fn) { return new Promise((res) => { hooks.capture = () => res(fn()); }); }
 export function render() {
+  if (window.__wcSkipRender) return; // 영상 촬영 도구: 빨리 감기 구간에서 그리기만 건너뛰기
   if (hooks.capture) { const f = hooks.capture; hooks.capture = null; f(); return; }
   drawFrame();
 }
