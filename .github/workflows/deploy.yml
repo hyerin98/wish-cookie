@@ -1,6 +1,8 @@
 name: Deploy to GitHub Pages
-# 저장소가 공개이거나 Pages를 쓸 수 있는 요금제일 때 Actions 탭에서 직접 실행해요
+# main에 푸시하면 자동으로 https://hyerin98.github.io/wish-cookie/ 에 배포돼요
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
