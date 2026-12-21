@@ -8,7 +8,9 @@ export const INKS = [['초코', '#4f2a1a'], ['크랜베리', '#b02a32'], ['아�
 export const BRUSHES = [14, 26, 44];
 
 export const ink = cvs(TW), ictx = ink.getContext('2d', { willReadFrequently: true });
-export const inkT = tex(ink); inkT.anisotropy = 8;
+export const inkT = tex(ink); inkT.anisotropy = 4;
+inkT.generateMipmaps = false;
+inkT.minFilter = THREE.LinearFilter;
 // 두께(둥근 단면)용 살짝 흐린 알파, 접촉 그림자용 넓게 흐린 알파
 const BW = 512;
 const blurC = cvs(BW), blurX = blurC.getContext('2d'), wideC = cvs(BW), wideX = wideC.getContext('2d');

@@ -32,23 +32,23 @@ const mob = tier === 'mobile';
 const hi = tier === 'ultra' || tier === 'high';
 export const Q = {
   tier,
-  dpr: { ultra: 2, high: 2, medium: 1.75, mobile: 2, low: 1.25 }[tier],
+  dpr: { ultra: 2, high: 2, medium: 1.75, mobile: mem <= 4 ? 2 : 2.5, low: 1.25 }[tier],
   // 레티나 큰 화면에서 픽셀 수가 폭증하지 않게 실제로 그리는 픽셀 수 상한
-  maxPx: { ultra: 6.0e6, high: 3.0e6, medium: 2.0e6, mobile: 1.5e6, low: 1.2e6 }[tier],
-  minDpr: mob ? 1.5 : 0.75,                   // 자동 감속해도 이 아래로는 안 내려가요 (흐려지지 않게)
-  shadow: { ultra: 2048, high: 2048, medium: 1536, mobile: 1024, low: 1024 }[tier],
-  shadowEvery: mob || tier === 'low' ? 2 : 1, // 그림자 맵을 몇 프레임마다 다시 그릴지
-  msaa: tier === 'low' ? 0 : 4,
+  maxPx: { ultra: 6.0e6, high: 3.0e6, medium: 2.0e6, mobile: mem <= 4 ? 1.3e6 : 1.82e6, low: 1.2e6 }[tier],
+  minDpr: mob ? 2 : 0.75,                   // 자동 감속해도 이 아래로는 안 내려가요 (흐려지지 않게)
+  shadow: { ultra: 2048, high: 2048, medium: 1536, mobile: mem <= 4 ? 768 : 1024, low: 1024 }[tier],
+  shadowEvery: mob ? 4 : tier === 'low' ? 2 : 1, // 그림자 맵을 몇 프레임마다 다시 그릴지
+  msaa: mob || tier === 'low' ? 0 : 4,
   ao: tier === 'ultra',
   dof: tier !== 'low' && !mob,
   N: hi ? 180 : mob ? 120 : 140,             // 쿠키 높이맵 격자
   sugar: 64,                                  // 슈가파우더는 꾸민 게 가려져서 뺐어요 (버퍼만 최소로)
   drops: 64,                                  // 녹는 방울 입자는 꺼둠 (버퍼만 최소로)
-  crumbs: mob ? 1200 : GPU ? (hi ? 3000 : 2200) : 1000,
-  steam: mob ? 1000 : GPU ? 2400 : 1200,       // 김·연기: 후~ 불기의 주인공
-  snow: mob ? 400 : GPU ? 1500 : 600,
+  crumbs: mob ? 420 : GPU ? (hi ? 3000 : 2200) : 1000,
+  steam: mob ? 460 : GPU ? 2400 : 1200,       // 김·연기: 후~ 불기의 주인공
+  snow: mob ? 90 : GPU ? 1500 : 600,
   lite: mob || tier === 'low',                // 보조 조명(달빛·벽 쪽 스포트·촛불 빛) 생략
-  pile: GPU                                   // 부스러기 쌓기(atomic)는 WebGPU에서만
+  pile: GPU && !mob                                   // 부스러기 쌓기(atomic)는 WebGPU에서만
 };
 
 // 화면 크기·화질 단계·자동 감속(perf.scale)을 함께 고려한 픽셀 비율

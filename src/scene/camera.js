@@ -10,15 +10,16 @@ import { reduceMotion } from '../core/env.js';
 //  세로 모바일·가로 PC·릴스 9:16 어디서든 쿠키가 같은 비중으로 보이게 해요.
 // ---------------------------------------------------------------
 export const VIEWS = {
-  shape: { t: [0, 0.2, -0.1], r: 1.75, pitch: 34, yaw: 0 },
-  write: { t: [0, 0.1, 0.02], r: 1.6, pitch: 80, yaw: 0 },
-  letter: { t: [0, 0.22, -0.1], r: 1.9, pitch: 28, yaw: -10 },
-  oven: { t: [0, 2.05, -6.4], r: 3.25, pitch: 15, yaw: 0, fo: -1.1 },
-  bake: { t: [0, 1.5, -6.3], r: 2.35, pitch: 11, yaw: 0, fo: -0.6 },
-  done: { t: [0, 0.3, -0.2], r: 2.05, pitch: 30, yaw: 8 },
-  cool: { t: [0, 0.18, -0.05], r: 1.8, pitch: 42, yaw: 0 },
-  crack: { t: [0, 0.2, -0.05], r: 1.85, pitch: 40, yaw: 0 },
-  open: { t: [0, 0.6, 0.05], r: 1.95, pitch: 22, yaw: 0 }
+  shape: { t: [0, 0.2, -0.1], r: 1.98, pitch: 54, yaw: 0 },
+  carry: { t: [0,0.7,-1.6], r: 2.82, pitch: 27, yaw: -4 },
+  write: { t: [0, 0.1, 0.02], r: 1.68, pitch: 74, yaw: 0 },
+  letter: { t: [0, 0.22, -0.1], r: 1.9, pitch: 48, yaw: -7 },
+  oven: { t: [0, 2.05, -6.4], r: 3.14, pitch: 10, yaw: 0, fo: -1.1 },
+  bake: { t: [0, 1.5, -6.3], r: 3.06, pitch: 13, yaw: 0, fo: -0.6 },
+  done: { t: [0, 0.3, -0.2], r: 1.99, pitch: 55, yaw: 3 },
+  cool: { t: [0, 0.18, -0.05], r: 1.96, pitch: 53, yaw: 0 },
+  crack: { t: [0, 0.2, -0.05], r: 1.96, pitch: 54, yaw: 0 },
+  open: { t: [0, 0.6, 0.05], r: 1.95, pitch: 41, yaw: 0 }
 };
 const cur = { t: new THREE.Vector3(0, 0.16, 0), r: 1.72, pitch: 50, yaw: 0, fo: 0 };
 const goal = { t: new THREE.Vector3(0, 0.16, 0), r: 1.72, pitch: 50, yaw: 0, fo: 0 };
@@ -49,7 +50,7 @@ export function updateCamera(dt, t) {
   // 가로 화면은 조금 물러나서 부엌 공간이 함께 보이게
   const landK = W / H > 1.05 ? 1.28 : 1;
   const dist = cur.r * P.camDist * landK / Math.sin(Math.min(halfV, halfH));
-  const sway = reduceMotion ? 0 : Math.sin(t * 0.21) * 1.2 + Math.sin(t * 0.13) * 0.6;
+  const sway = reduceMotion || rig.name === "write" ? 0 : Math.sin(t * 0.21) * 1.2 + Math.sin(t * 0.13) * 0.6;
   const yaw = (cur.yaw + sway) * D2R, pitch = cur.pitch * D2R;
   camera.position.set(cur.t.x + Math.sin(yaw) * Math.cos(pitch) * dist, cur.t.y + Math.sin(pitch) * dist, cur.t.z + Math.cos(yaw) * Math.cos(pitch) * dist);
   camera.lookAt(cur.t);

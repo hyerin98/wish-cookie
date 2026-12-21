@@ -29,6 +29,19 @@ const aSdf = attribute('aSdf', 'float');
 const crackX = float(0.5).add(sin(uv().y.mul(29)).mul(0.04)).add(sin(uv().y.mul(71)).mul(0.02)).add(sin(uv().y.mul(151)).mul(0.008));
 
 // 표면 높이: 완만한 굴곡 + 작은 기공 + 미세한 반죽 입자
+// 휴대폰에서는 한 번 만든 RGBA 텍스처에서 입자, 기공과 구움색을 읽는다.
+const biscuitMap = Q.lite ? (() => {
+  const r=seeded(912), c=cvs(512), g=c.getContext('2d');
+  const pixels=g.createImageData(512,512), a=pixels.data;
+  for(let i=0;i<a.length;i+=4){
+    const x=i/4%512,y=Math.floor(i/2048);
+    a[i]=128+33*Math.sin(x*.05+Math.cos(y*.04)*3)+26*Math.cos(y*.07+x*.02)+r()*25;
+    a[i+1]=r()>.973 ? 205 : 0;
+    a[i+2]=r()*255; a[i+3]=255;
+  }
+  g.putImageData(pixels,0,0);
+  return tex(c,false);
+})() : null;
 const surface = Fn(([p]) => {
   const lo = mx_fractal_noise_float(vec3(p.mul(2.6), 0.0), 3, 2.0, 0.5);
   const cell = mx_worley_noise_float(vec3(p.mul(38.0), 1.7));
@@ -50,9 +63,9 @@ const perturb = Fn(([H, Nv]) => {
 const icingH = (u) => smoothstep(0.04, 0.85, texture(inkBlurT, u).a);
 
 function cookieMaterial(side) {
-  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
+  const m = new (Q.lite ? THREE.MeshStandardNodeMaterial : THREE.MeshPhysicalNodeMaterial)({ side: THREE.DoubleSide });
   const p = positionLocal.xz;
-  const s = surface(p);
+  const s = Q.lite ? texture(biscuitMap,uv()).rgb.mul(2).sub(vec3(1,0,1)) : surface(p);
   const lo = s.x, pit = s.y, grain = s.z;
   const bake = U.bake;
 
@@ -65,8 +78,8 @@ function cookieMaterial(side) {
   // --- 반죽 색 ---
   const edgeK = smoothstep(0.3, 0.0, aSdf);
   const sideK = smoothstep(0.92, 0.35, normalLocal.y);
-  const raw = color('#efd4a6'), gold = color('#dba365'), deep = color('#a7622b'), crust = color('#7a411b');
-  let c = mix(raw, gold, bake);
+  const raw = color('#ffbf69'), gold = color('#e28934'), deep = color('#a7622b'), crust = color('#7a411b');
+  let c = mix(raw, gold, bake).mul(edgeK.mul(-0.24).add(1));
   c = mix(c, deep, bake.mul(edgeK.mul(U.edge).mul(0.85).add(sideK.mul(0.45)).add(lo.mul(0.12)).clamp(0, 1)));
   c = mix(c, crust, bake.mul(edgeK.pow(3)).mul(U.edge).mul(0.5));
   // 옆면은 xz 좌표 노이즈가 세로로 늘어나 털처럼 보여서 기공·입자를 빼요
@@ -74,9 +87,9 @@ function cookieMaterial(side) {
   c = c.mul(lo.mul(0.07).add(1)).mul(mix(1, 0.8, pit.mul(U.detail).mul(bake.mul(0.6).add(0.4)).mul(flatK)));
   c = c.mul(grain.mul(0.035).mul(flatK).add(1));
   // 속살 (쪼갰을 때 보이는 뒷면): 기공이 송송
-  const inner = mix(color('#ecc993'), color('#b47d43'), smoothstep(0.0, 0.25, mx_worley_noise_float(vec3(p.mul(26.0), 4.2))).oneMinus().mul(0.75));
+  const inner = Q.lite ? color('#f3bb73') : mix(color('#ecc993'), color('#b47d43'), smoothstep(0.0, 0.25, mx_worley_noise_float(vec3(p.mul(26.0), 4.2))).oneMinus().mul(0.75));
   // --- 구울수록 생기는 표면 잔금 (크링클) : 가운데 볼록한 곳에서 살짝 갈라져요 ---
-  const ridge = mx_fractal_noise_float(vec3(p.mul(5.5), 7.3), 2, 2.0, 0.5).abs().oneMinus();
+  const ridge = Q.lite ? float(0) : mx_fractal_noise_float(vec3(p.mul(5.5), 7.3), 2, 2.0, 0.5).abs().oneMinus();
   const crackle = smoothstep(0.93, 0.99, ridge).mul(smoothstep(0.12, 0.45, aSdf)).mul(bake.sub(0.35).max(0).mul(1.5).clamp(0, 1)).mul(ia.oneMinus());
   c = mix(c, c.mul(color('#c98a52')), crackle.mul(0.55));
   // 볼록한 윗면은 살짝 밝게 (설탕이 캐러멜화된 윤기)
@@ -203,17 +216,20 @@ export function buildCookie(pts) {
 // 굽기 정도(puff)·아이싱 양에 따라 높이를 다시 계산
 // 높이 단면: 가장자리는 거의 수직으로 서다가 위가 둥글게 말려요 (슈퍼타원)
 const lowNoise = (() => { const r = seeded(31), a = [r() * 9, r() * 9, r() * 9, r() * 9]; return (x, z) => Math.sin(x * 2.3 + a[0]) * Math.cos(z * 2.1 + a[1]) * 0.6 + Math.sin(x * 4.7 + z * 3.9 + a[2]) * 0.4; })();
-export function updateHeights() {
+export function updateHeights(readInk=true) {
   const geo = ck.geo; if (!geo) return;
-  inkSx.clearRect(0, 0, N + 1, N + 1); inkSx.drawImage(ink, 0, 0, N + 1, N + 1);
-  const id = inkSx.getImageData(0, 0, N + 1, N + 1).data;
+  if (readInk) {
+    inkSx.clearRect(0, 0, N + 1, N + 1); inkSx.drawImage(ink, 0, 0, N + 1, N + 1);
+    const id = inkSx.getImageData(0, 0, N + 1, N + 1).data;
+    for (let i=0;i<G1;i++) inkV[i]=sdfV[i]>0?id[i*4+3]/255:0;
+  }
   const pa = geo.attributes.position.array, puff = ck.puff, bake = U.bake.value;
   for (let i = 0; i < G1; i++) {
     const d = sdfV[i];
     if (d <= 0) { pa[i * 3 + 1] = Math.max(-0.1, d * 2.5); inkV[i] = 0; continue; }
     const e = Math.min(d / R_EDGE, 1), pr = Math.pow(1 - Math.pow(1 - e, 2.6), 1 / 2.6);
     const dome = Math.pow(Math.min(d / ck.dmax, 1), 0.7);
-    const ia = id[i * 4 + 3] / 255; inkV[i] = ia;
+    const ia = inkV[i];
     const und = lowNoise(pa[i * 3], pa[i * 3 + 2]) * 0.012 * (0.3 + bake);
     pa[i * 3 + 1] = pr * (T0 + puff * 0.09 + dome * puff * 0.22 + und * e + ia * 0.022);
   }

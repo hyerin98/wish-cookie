@@ -33,17 +33,21 @@ export function layout(snap = false) {
   const pr = panel.getBoundingClientRect();
   let x = 0, y, w = W, h;
   if (land) {
-    y = H * 0.07; h = H * 0.88;
+    y = H * 0.13; h = H * 0.84;
     if (shown) w = pr.left - a.left - 24;
   } else {
-    y = hr.bottom - a.top + 4;
+    y = hr.bottom - a.top + (app.dataset.step === 'write' ? 22 : 4);
     const bottom = shown ? pr.top - a.top - 8 : H * (FLAGS.reel ? 0.8 : 0.96);
     h = Math.max(H * 0.28, bottom - y);
     if (FLAGS.reel) w = W * 0.86;
   }
   setFree({ x, y, w: Math.max(W * 0.3, w), h }, W, H, snap);
 }
-addEventListener('resize', () => layout());
+let pendingResize;
+addEventListener('resize', () => {
+  cancelAnimationFrame(pendingResize);
+  pendingResize = requestAnimationFrame(() => layout());
+});
 new ResizeObserver(() => layout()).observe(panel);
 new ResizeObserver(() => layout()).observe(header);
 panel.addEventListener('transitionend', () => layout());

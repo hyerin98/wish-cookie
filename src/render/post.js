@@ -17,7 +17,7 @@ export const postU = {
   focus: uniform(6), range: uniform(P.dofRange), bokeh: uniform(P.dofBokeh),
   bloomStrength: null, aoPass: null, bloomPass: null
 };
-export const FX = { ao: Q.ao, dof: Q.dof, bloom: true };
+export const FX = { ao: Q.ao, dof: Q.dof, bloom: !Q.lite };
 
 const scenePass = pass(scene, camera, { samples: Q.msaa });
 let prePass = null, aoPass = null;
@@ -47,7 +47,7 @@ export function buildOutput() {
   if (FX.dof) col = dof(col, scenePass.getViewZNode(), postU.focus, postU.range, postU.bokeh);
   pipeline.outputColorTransform = false;
   let out = renderOutput(col);
-  if (Q.msaa === 0) out = fxaa(out);
+  if (!Q.lite && Q.msaa === 0) out = fxaa(out);
   pipeline.outputNode = out;
   pipeline.needsUpdate = true;
 }
@@ -64,5 +64,6 @@ export const hooks = { capture: null };
 export function captureFrame(fn) { return new Promise((res) => { hooks.capture = () => res(fn()); }); }
 export function render() {
   if (hooks.capture) { const f = hooks.capture; hooks.capture = null; f(); return; }
-  pipeline.render();
+  if (Q.lite) renderer.render(scene, camera);
+  else pipeline.render();
 }

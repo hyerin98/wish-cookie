@@ -16,9 +16,11 @@ export const TZ = OZ + 0.1;                   // 쟁반이 오븐 안에서 놓�
 
 export const oven = new THREE.Group(); oven.position.set(0, OY, OZ); scene.add(oven);
 
-const enamel = new THREE.MeshPhysicalMaterial({ color: '#e4d2b3', roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.12 });
-const chrome = new THREE.MeshStandardMaterial({ color: '#ece9e3', metalness: 1, roughness: 0.17, envMapIntensity: 2.6 });
-const berry = new THREE.MeshPhysicalMaterial({ color: '#7a1c27', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
+export const chamber = new THREE.Group();
+oven.add(chamber);
+const enamel = new THREE.MeshPhysicalMaterial({ emissive:'#04221e',color: '#279581', roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.12 });
+const chrome = new THREE.MeshStandardMaterial({ color: '#ffc676', metalness: 0.61, roughness: 0.26, envMapIntensity: 2.6 });
+const berry = new THREE.MeshPhysicalMaterial({ color: '#a52336', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
 const innerM = new THREE.MeshStandardNodeMaterial({ roughness: 0.55 });
 innerM.colorNode = color('#2a201b');
 innerM.emissiveNode = color('#ff6a1f').mul(U.heat.pow(1.5)).mul(0.18);
@@ -35,10 +37,10 @@ mesh(rbox(OW + 0.1, 0.06, OD + 0.1, 0.03), chrome, oven, 0, FLOOR + DH, 0);
 mesh(rbox(OW + 0.08, 0.05, OD + 0.08, 0.025), chrome, oven, 0, 0.03, 0);
 // 안쪽 벽
 const inW = OW - 2 * T;
-mesh(new THREE.PlaneGeometry(inW, DH), innerM, oven, 0, FLOOR + DH / 2, -OD / 2 + T + 0.01);
-const flr = mesh(new THREE.PlaneGeometry(inW, OD - T), innerM, oven, 0, FLOOR + 0.005, T / 2); flr.rotation.x = -Math.PI / 2;
-const ceil = mesh(new THREE.PlaneGeometry(inW, OD - T), innerM, oven, 0, FLOOR + DH - 0.005, T / 2); ceil.rotation.x = Math.PI / 2;
-for (const s of [-1, 1]) { const w = mesh(new THREE.PlaneGeometry(OD - T, DH), innerM, oven, s * (inW / 2 - 0.005), FLOOR + DH / 2, T / 2); w.rotation.y = -s * Math.PI / 2; }
+mesh(new THREE.PlaneGeometry(inW, DH), innerM, chamber, 0, FLOOR + DH / 2, -OD / 2 + T + 0.01);
+const flr = mesh(new THREE.PlaneGeometry(inW, OD - T), innerM, chamber, 0, FLOOR + 0.005, T / 2); flr.rotation.x = -Math.PI / 2;
+const ceil = mesh(new THREE.PlaneGeometry(inW, OD - T), innerM, chamber, 0, FLOOR + DH - 0.005, T / 2); ceil.rotation.x = Math.PI / 2;
+for (const s of [-1, 1]) { const w = mesh(new THREE.PlaneGeometry(OD - T, DH), innerM, chamber, s * (inW / 2 - 0.005), FLOOR + DH / 2, T / 2); w.rotation.y = -s * Math.PI / 2; }
 
 // 열선 (지그재그 관)
 const coilM = new THREE.MeshStandardNodeMaterial({ roughness: 0.4, metalness: 0.6 });
@@ -48,15 +50,15 @@ function coil(y) {
   const pts = [], n = 7, w = inW - 0.5, d = OD - T - 0.7;
   for (let i = 0; i <= n; i++) { const x = -w / 2 + w * i / n, za = i % 2 ? d / 2 : -d / 2; pts.push(new THREE.Vector3(x, y, za), new THREE.Vector3(x, y, -za)); }
   const path = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.1);
-  mesh(new THREE.TubeGeometry(path, 260, 0.035, 8), coilM, oven, 0, 0, T / 2, false);
+  mesh(new THREE.TubeGeometry(path, 260, 0.035, 8), coilM, chamber, 0, 0, T / 2, false);
 }
 coil(FLOOR + 0.08); coil(FLOOR + DH - 0.14);
 // 크롬 랙
 {
   const rodG = new THREE.CylinderGeometry(0.012, 0.012, inW - 0.1, 6); rodG.rotateZ(Math.PI / 2);
-  for (let i = 0; i < 16; i++) mesh(rodG, chrome, oven, 0, RACK - 0.095, -OD / 2 + T + 0.25 + i * (OD - T - 0.5) / 15, false);
+  for (let i = 0; i < 16; i++) mesh(rodG, chrome, chamber, 0, RACK - 0.095, -OD / 2 + T + 0.25 + i * (OD - T - 0.5) / 15, false);
   const sideG = new THREE.CylinderGeometry(0.016, 0.016, OD - T - 0.3, 6); sideG.rotateX(Math.PI / 2);
-  for (const s of [-1, 1]) mesh(sideG, chrome, oven, s * (inW / 2 - 0.08), RACK - 0.095, T / 2, false);
+  for (const s of [-1, 1]) mesh(sideG, chrome, chamber, s * (inW / 2 - 0.08), RACK - 0.095, T / 2, false);
 }
 
 // ---------- 앞쪽 조작부 ----------
@@ -94,7 +96,7 @@ export const needles = [];
 {
   const c = cvs(512, 160);
   const t = fontTex(c, (g) => {
-    g.fillStyle = '#7a1c27'; g.fillRect(0, 0, 512, 160);
+    g.fillStyle = '#a52336'; g.fillRect(0, 0, 512, 160);
     g.strokeStyle = '#d8b56a'; g.lineWidth = 6; g.strokeRect(10, 10, 492, 140);
     g.fillStyle = '#ecd29a'; g.font = '600 70px Fredoka, Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Wish Cookie', 256, 84);
   });
@@ -126,9 +128,22 @@ mesh(rbox(0.52, DH, 0.16, 0.07), enamel, door, OW / 2 - 0.26, DH / 2, 0);
 }
 export const glassM = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.3 });
 glassM.colorNode = color('#2a1a12');
-glassM.opacityNode = float(0.38);
+glassM.opacityNode = float(0.18);
 glassM.emissiveNode = color('#ff8a3c').mul(U.heat).mul(0.35);
 const glass = new THREE.Mesh(new THREE.PlaneGeometry(OW - 1.04, DH - 0.98), glassM); glass.position.set(0, 0.5 + (DH - 0.98) / 2 - 0.02, 0.06); glass.renderOrder = 2; door.add(glass);
+// 황동 별 리벳과 캔디 줄무늬 손잡이
+const star = new THREE.Shape();
+for (let i=0;i<10;i++){
+  const a=i*Math.PI/5, r=i%2 ? 0.068 : 0.15;
+  star[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r);
+}
+const rivet = new THREE.ExtrudeGeometry(star,{depth:0.025,bevelSize:0.008,bevelThickness:0.008,bevelSegments:1});
+for (const x of [-2.04,2.04]) for (const y of [.68,1.34,2]) mesh(rivet,chrome,door,x,y,.09,false);
+const candy = new THREE.MeshStandardMaterial({color:'#fff4cd'});
+for(let i=-6;i<=6;i++){
+  const ring = mesh(new THREE.CylinderGeometry(.064,.064,.115,16),i%2?berry:candy,door,i*.115,DH-.24,.34,false);
+  ring.rotation.z=Math.PI/2;
+}
 // 손잡이
 {
   const bar = mesh(new THREE.CylinderGeometry(0.055, 0.055, OW - 1.0, 24), chrome, door, 0, DH - 0.24, 0.34); bar.rotation.z = Math.PI / 2;
@@ -145,7 +160,7 @@ export function ovenHeat(g) { heatNow = g; }
 export function updateOven(dt) {
   U.heat.value += (heatNow - U.heat.value) * (1 - Math.exp(-dt * 6));
   const h = U.heat.value;
-  ovenLight.intensity = h * 34; glow.material.opacity = h * 0.55; lamp.material.emissiveIntensity = h > 0.05 ? 4 : 0.3;
+  ovenLight.intensity = h * 26; glow.material.opacity = h * 0.14; lamp.material.emissiveIntensity = h > 0.05 ? 4 : 0.3;
   needleK += (heatNow - needleK) * (1 - Math.exp(-dt * 2.2));
   needles[0].rotation.z = Math.PI * 0.75 - needleK * Math.PI * 1.15;
   needles[1].rotation.z = Math.PI * 0.75 - Math.min(1, needleK * 1.3) * Math.PI * 0.9;

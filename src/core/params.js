@@ -2,17 +2,17 @@ import { uniform } from 'three/tsl';
 
 // 최종 프리셋 (개발 패널 ?dev 에서 조절 → "프리셋 복사"로 여기 붙여넣어요)
 export const DEFAULTS = {
-  exposure: 0.95,
+  exposure: 1.07,
   keyInt: 3.2, keyColor: '#ffe9d1',
-  fillInt: 0.14, backInt: 0.7,
+  fillInt: 0.32, backInt: 0.7,
   rimInt: 9,
   envInt: 0.32,
   candleInt: 3.2,
   shadowRadius: 6,
   aoIntensity: 1.0, aoRadius: 0.4,
   bloomStrength: 0.32, bloomRadius: 0.55, bloomThreshold: 0.9,
-  dofRange: 2.2, dofBokeh: 2.8,
-  cookieDetail: 1.0, edgeBrown: 1.0, icingHeight: 1.0, icingRough: 0.34, icingGloss: 0.5,
+  dofRange: 2.2, dofBokeh: 1.2,
+  cookieDetail: 1.0, edgeBrown: 1.0, icingHeight: 1.18, icingRough: 0.34, icingGloss: 0.5,
   particleScale: 1.0,
   fov: 30, camDist: 1.0
 };

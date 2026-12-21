@@ -1,3 +1,5 @@
+import './fonts.js';
+import './bakery.css';
 import * as THREE from 'three/webgpu';
 import { $, tickTweens, mergeChildren } from './core/utils.js';
 import { FLAGS, reduceMotion } from './core/env.js';
@@ -5,12 +7,12 @@ import { renderer, scene, camera, Q, perf } from './core/renderer.js';
 import { syncUniforms, P } from './core/params.js';
 import { applyLighting } from './scene/lighting.js';
 import { updateKitchen, kitchen } from './scene/kitchen.js';
-import { updateOven, oven } from './scene/oven.js';
+import { updateOven, oven, chamber } from './scene/oven.js';
 import { snow, snowInit, snowUpdate } from './fx/particles.js';
 import { updateCamera, rig, view, VIEWS } from './scene/camera.js';
 import { postU, render, FX, buildOutput } from './render/post.js';
 import { layout } from './app/layout.js';
-import { boot, updateFlow, onHidden, ready } from './app/flow.js';
+import { boot, S, updateFlow, onHidden, ready } from './app/flow.js';
 import { bakers } from './scene/bakers.js';
 import { tray } from './scene/tray.js';
 
@@ -59,20 +61,30 @@ async function warmHidden() {
 
 // ---------- 루프 ----------
 const timer = new THREE.Timer(); timer.connect(document);
+let lastFrame = 0, lastAction = 0;
+for (const type of ['pointerdown','pointermove','keydown']) addEventListener(type,()=>{lastAction=performance.now()}, {passive:true});
 let frames = 0, acc = 0, dprDrops = 0, lastSwitch = 0;
 addEventListener('wc:step', () => { lastSwitch = performance.now(); });
 function loop() {
+  const now = performance.now();
+  // 손을 대지 않는 동안은 초당 30장만 그려 발열을 줄인다.
+  if (Q.lite && ['shape','letter','sent','letterOpen','arrive','write','crack'].includes(S.step)
+      && now-Math.max(lastSwitch,lastAction) > 2400 && now-lastFrame < 31) return;
+  lastFrame = now;
   timer.update(); window.__frames = (window.__frames || 0) + 1;
-  const dt = Math.min(timer.getDelta(), 0.05), t = timer.getElapsed();
+  const dt = Math.min(timer.getDelta(), 0.085), t = timer.getElapsed();
   tickTweens(performance.now());
   updateFlow(dt, t);
   updateOven(dt);
   updateKitchen(t, reduceMotion);
   updateCamera(dt, t);
+  // 오븐의 뚜껑만 보일 때 랙, 열선, 내부 벽은 그리지 않는다.
+  chamber.visible = !Q.lite || camera.rotation.x > -0.69;
   postU.focus.value = rig.focus;
   postU.range.value = P.dofRange * Math.max(1, rig.dist / 5.5); // 멀리 볼수록 초점 범위도 넓게
-  if (!reduceMotion) renderer.compute(snowUpdate);
-  if (Q.shadowEvery > 1 && window.__frames % Q.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+  snow.visible = !reduceMotion && (!Q.lite || rig.name === 'oven' || rig.name === 'bake');
+  if (snow.visible) renderer.compute(snowUpdate);
+  if (Q.shadowEvery > 1 && (window.__frames===1 || window.__frames % Q.shadowEvery === 0)) renderer.shadowMap.needsUpdate = true;
   render();
   // 너무 느리면 해상도를 조금씩 낮춰요 (화질 단계 고정 ?q= 일 땐 그대로)
   frames++; acc += dt;
@@ -80,7 +92,12 @@ function loop() {
     const fps = frames / acc; frames = 0; acc = 0;
     // 50fps 아래로 버티면 그리는 해상도를 단계적으로 낮춰요 (최대 4번). 화면 전환 직후의 일시적 끊김은 무시
     // 느리면: 먼저 무거운 효과(심도 → 빛번짐)를 끄고, 그래도 느리면 해상도를 조금씩 (단계별 하한까지만)
-    if (!FLAGS.quality && fps < 48 && dprDrops < 5 && performance.now() - lastSwitch > 2500) {
+    if (Q.tier==='mobile' && !FLAGS.quality && fps<24 && perf.scale===1 && now-lastSwitch>2200) {
+      // 장시간 느린 기기는 2배까지 한 번만 조정해 프레임 버퍼 재할당을 최소화한다.
+      perf.scale=.8;
+      layout();
+    }
+    if (!Q.lite && !FLAGS.quality && fps < 48 && dprDrops < 5 && performance.now() - lastSwitch > 2500) {
       if (FX.dof) { FX.dof = false; buildOutput(); }
       else if (FX.bloom && dprDrops >= 2) { FX.bloom = false; buildOutput(); }
       else { perf.scale *= 0.88; layout(); }
@@ -97,15 +114,14 @@ document.addEventListener('visibilitychange', () => {
   else { timer.reset?.(); renderer.setAnimationLoop(loop); }
 });
 
-// 글꼴: 기본은 번들(@fontsource), VITE_FONTS=cdn 빌드(아티팩트 미리보기용)는 Google Fonts
-if (import.meta.env.VITE_FONTS !== 'cdn') import('./fonts.js');
+
 window.__prog?.(60);
 await boot();
 window.__prog?.(72);
 await warmup();
 requestAnimationFrame(() => requestAnimationFrame(() => {
   window.__prog?.(100);
-  setTimeout(() => { $('loader').classList.add('out'); setTimeout(ready, 450); setTimeout(warmHidden, 900); }, 250);
+  setTimeout(() => { $('loader').classList.add('out'); setTimeout(ready, 450); setTimeout(warmHidden, 1450); }, 250);
 }));
 if (FLAGS.dev) import('./dev/panel.js').then((m) => m.devPanel());
 window.__wc = { Q, renderer, scene, bakers, tray, rig, view, VIEWS };

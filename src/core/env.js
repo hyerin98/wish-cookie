@@ -11,4 +11,4 @@ export const FLAGS = {
   quality: q.get('q')
 };
 export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const isTouch = matchMedia('(pointer: coarse)').matches;
+export const isTouch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 900);

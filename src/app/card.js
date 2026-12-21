@@ -1,5 +1,5 @@
 import { $, cvs } from '../core/utils.js';
-import { renderer, camera, fitPixelRatio } from '../core/renderer.js';
+import { renderer, camera, fitPixelRatio, scene, Q } from '../core/renderer.js';
 import { pipeline, postU, captureFrame } from '../render/post.js';
 import { steam, sugar } from '../fx/particles.js';
 import { layout, L } from './layout.js';
@@ -27,7 +27,7 @@ export async function openCard(S) {
     camera.setViewOffset(W, H, 0, 46, W, H); camera.aspect = W / H; camera.fov = fov;
     camera.position.set(0, topY() + Math.sin(pitch) * dist, Math.cos(pitch) * dist); camera.lookAt(0, topY(), 0); camera.updateProjectionMatrix();
     postU.focus.value = dist;
-    pipeline.render();
+    if(Q.lite) renderer.render(scene,camera); else pipeline.render();
     g.drawImage(renderer.domElement, 0, 0, W, H);
     steam.visible = sv; setVisible(true);
     camera.position.copy(saved.pos); camera.quaternion.copy(saved.q); camera.aspect = saved.aspect; camera.fov = saved.fov; postU.focus.value = saved.focus;
@@ -42,9 +42,9 @@ export async function openCard(S) {
   g.textBaseline = 'alphabetic';
   g.fillStyle = '#ead19a'; g.font = '600 54px Fredoka, Jua, sans-serif'; g.fillText('Wish Cookie', 72, 118);
   g.fillStyle = '#f6ebd9'; g.font = '80px Jua, sans-serif';
-  g.fillText(S.letter.to ? `To. ${S.letter.to}` : 'Merry Christmas', 72, H - 128);
+  g.fillText(S.letter.to ? `To. ${S.letter.to}` : 'Merry Christmas', 72, H - 155, W-144);
   g.textAlign = 'right'; g.font = '38px Jua, sans-serif'; g.fillStyle = '#ead19a';
-  g.fillText(S.letter.fr ? `From. ${S.letter.fr}` : '', W - 72, H - 132);
+  g.fillText(S.letter.fr ? `From. ${S.letter.fr}` : '', W - 72, H - 78, W-144);
   g.strokeStyle = 'rgba(234,209,154,.5)'; g.lineWidth = 2; g.strokeRect(36, 36, W - 72, H - 72);
   cardCanvas = c; $('png').src = c.toDataURL('image/jpeg', 0.92);
   $('dlmsg').textContent = '저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장해 주세요.';

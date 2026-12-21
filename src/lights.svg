@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="67" viewBox="0 0 410 67">
+<defs>
+<radialGradient id="halo"><stop stop-color="#ffe598" stop-opacity=".86"/><stop offset="1" stop-color="#f89a32" stop-opacity="0"/></radialGradient>
+<g id="bulb"><path d="M0 -10V-3" stroke="#342a21" stroke-width="5"/><circle r="20" fill="url(#halo)"/><ellipse rx="3.5" ry="5.2" fill="#fff0ae"/><ellipse cy="-1" rx="2" ry="3" fill="#fffce4"/></g>
+</defs>
+<path d="M0 0Q103 54 205 -7Q307 54 410 0" stroke="#13221a" stroke-width="3" fill="none"/>
+<use href="#bulb" x="20" y="18"/><use href="#bulb" x="62" y="31"/><use href="#bulb" x="104" y="34"/><use href="#bulb" x="146" y="27"/><use href="#bulb" x="188" y="11"/><use href="#bulb" x="222" y="11"/><use href="#bulb" x="264" y="27"/><use href="#bulb" x="306" y="34"/><use href="#bulb" x="348" y="31"/><use href="#bulb" x="390" y="18"/>
+</svg>

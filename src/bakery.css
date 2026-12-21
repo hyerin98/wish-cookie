@@ -1,0 +1,86 @@
+:root{--berry:#bc2638;--berry-d:#84212b;--ink:#402224;--ink-2:#765343;--paper:#fff7e5;--paper-2:#f3e5cb;--gold-l:#ffe09a}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#081a1eeb,transparent 32%,transparent 62%,#08161b82),radial-gradient(ellipse 74% 67% at 50% 47%,transparent 45%,#10091477)}
+#sound{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 1.05em);right:1em;width:44px;height:44px;border:1px solid #fff4c658;background:#152b29a8;border-radius:50%;color:#fff0c9;cursor:pointer}
+#sound svg{width:21px;vertical-align:middle}
+#sound[aria-pressed=false]:after{content:"";position:absolute;top:50%;left:19%;width:62%;height:2px;background:currentColor;rotate:45deg}
+#garland{position:absolute;top:env(safe-area-inset-top);left:0;right:0;height:4.8em;pointer-events:none;background:url('./lights.svg') center top / 410px auto repeat-x}
+#app .gpu{display:none}
+#app:not(.land) .top{text-align:center;top:calc(env(safe-area-inset-top) + 2.75em)}
+#app:not(.land) .brand{justify-content:center}
+.brand{flex-direction:column;align-items:center;gap:.8em}
+.mark{font-size:1.92em;letter-spacing:-.02em;color:#fff0cf;transform:rotate(-3deg);text-shadow:0 .075em #a4332b,0 .14em #661d20,0 .19em .24em #19081680}
+.mark:before,.mark:after{content:'✦';font-size:.58em;color:#ffda84;vertical-align:middle;margin:0 .65em;text-shadow:0 0 10px #ffc76890}
+.steps i{height:4px;width:1.4em;background:#fffc}
+.steps i:not(.on){background:#fffae84a}
+.steps:empty,#status:empty{display:none}
+#app h1{font-size:clamp(1.55em,7.2vw,2.1em);text-wrap:balance;word-break:keep-all;letter-spacing:-.025em;text-shadow:0 .07em .18em #00110fcc;color:#fff6df}
+#app #status{color:#fff3dc;text-shadow:0 1px 4px #162420,0 1px 8px #11090f}
+#app.land .top{top:3.2em;left:3em;max-width:42%}
+.land .brand{align-items:flex-start}
+.land .mark:before{display:none}
+.land #shade{background:linear-gradient(145deg,#041c20ed,transparent 41%),linear-gradient(270deg,#091620ab,transparent 42%)}
+#app .sheet{padding:1.1em;border:1px solid #fff9e9;border-radius:1.65em;background:linear-gradient(135deg,#fffbed,#fff1d9);box-shadow:0 9px 0 -4px #ba8e60,0 1em 2em #07131670;outline:1px dashed #b76b3a70;outline-offset:-.42em}
+#app .sheet.busy{visibility:hidden}
+#flow{gap:.72em}
+.btn.main{background:linear-gradient(#d43a44,#b01e32);color:#fffbe7;box-shadow:0 3px #821928,inset 0 1px #ff8d77;font-size:1.05em}
+#app .shape{background:transparent;border-radius:45%;padding:.42em;transition:transform .21s}
+#app .shape.on{background:#f9ddb0;box-shadow:inset 0 0 0 2px #c13934;transform:translateY(-3px)}
+.shape svg{filter:drop-shadow(0 2px 0 #8d411e)}
+#app .shape:not(.free) svg path{fill:#e7a04e;stroke:#b46325}
+.shapes{gap:.26em}
+#app .shape-name{font-size:1.03em;color:#a62632}
+.shape-name:before,.shape-name:after{content:"✦";color:#e3a354;font-size:.8em;margin:0 .75em}
+#app .bub{font-size:.86em;padding:.5em .8em}
+.recipes{display:flex;gap:.45em}
+.recipes button,.suggest{border:1px solid #b75b3933;border-radius:2em;background:#fffaf1;color:#993132;cursor:pointer;padding:.62em .4em;font-size:.9em;flex:1}
+.recipes button:active,.suggest:active{background:#f7d9bc}
+.recipes button:nth-child(2){color:#197158}
+.recipes button:last-child{color:#2e5d78}
+#flow .count{position:absolute;right:2em;top:1.95em;color:#92604d}
+#app textarea{font:700 1.5em/1.32 Gaegu,Jua,sans-serif;min-height:5em;background:#fffdf7}
+#app input{font-size:max(16px,1em)}
+#app .bar{height:.58em;background:#ecdbc1}
+#heat{background:linear-gradient(90deg,#72c2c0,#ffc55e,#e84134)}
+#app .slip{background:#fffdf2;outline:1px dashed #c881604d;outline-offset:-.45em;line-height:1.5;font:700 1.46em/1.38 Gaegu,Jua,sans-serif;padding:1em;overflow-wrap:anywhere}
+.slip:after{content:'♥';position:absolute;right:1em;top:.75em;color:#be2330;transform:rotate(15deg)}
+#app[data-step=letterOpen] .sheet{background:repeating-linear-gradient(125deg,#ac2332 0 12px,#fff4db 12px 24px,#256356 24px 36px,#fff4db 36px 48px);padding:.6em;outline:none}
+[data-step=letterOpen] #flow{padding:.5em;background:var(--paper);border-radius:1.1em}
+#bakeMeter{position:absolute;bottom:14%;left:50%;width:min(58%,19rem);height:.65em;background:#321616ad;transform:translateX(-50%);border-radius:1em}
+#bakeMeter i{display:block;height:100%;background:#ffce78;box-shadow:0 0 14px #ff9338;transform-origin:left;border-radius:1em}
+#bakeMeter span{display:block;text-align:center;color:#fff6db;margin-top:.6em;font:600 1.2em Fredoka;text-shadow:0 2px 6px #271109}
+#app #loader{background:radial-gradient(ellipse at center,#244f41,#0b2829 75%)}
+#loader strong{font:600 3em Fredoka;transform:rotate(-5deg);text-shadow:0 3px #bd372e}
+#app .loader-cookie{border-radius:0;clip-path:polygon(50% 0,65% 31%,100% 38%,74% 63%,81% 100%,50% 83%,19% 100%,26% 63%,0 38%,35% 31%)}
+.glint{position:absolute;left:50%;top:42%;color:#ffda79;pointer-events:none;font-size:1.45em;animation:scatter 1s ease-out forwards}
+@keyframes scatter{to{transform:translate(var(--dx),var(--dy)) rotate(180deg);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  #app[data-step=letterOpen] .slip{animation:unfold .7s both}
+  @keyframes unfold{from{opacity:0;transform:translateY(-28%) rotate(-5deg) scale(.78)}}
+}
+@media(max-height:740px){
+ #app:not(.land) .top{top:calc(.9em + env(safe-area-inset-top))}
+ #app .mark{font-size:1.48em}
+ #app #flow{gap:.46em}
+ #app .sheet{padding:.85em}
+ #app .brand{gap:.52em}
+ #app #title{font-size:1.48em;margin:.32em 0 0}
+ #app #status{font-size:.84em;min-height:0}
+ #app .bub,#garland{display:none}
+ #app .hint{font-size:.78em}
+ #app .btn{min-height:2.7em}
+}
+@media(max-height:490px){#app:not(.land) .brand,#app:not(.land) #status{display:none}#app:not(.land) .sheet{max-height:55%}}
+body.reel #sound{display:none}
+body.reel #app:not(.land) .top{top:8.5%}
+
+#cancelShape{position:absolute;z-index:4;bottom:calc(1.8em + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:.8em 1.6em;background:#fff5e0;border:0;border-radius:2em;cursor:pointer}
+#app .shape.free svg{filter:none}
+#app .shape.free svg path{stroke-dasharray:none}
+#app[data-step=sent] .row .btn{flex:1 1 0;padding-inline:.45em;white-space:nowrap}
+#app .lead,#app .hint, #msg,#slipText{word-break:keep-all;overflow-wrap:anywhere}
+#app .btn.main:hover{background:linear-gradient(#ce3043,#aa1627)}
+#app .btn.main:active{box-shadow:inset 0 3px #821928}
+#app #sound:focus-visible,#app button:focus-visible{outline:3px solid #f3b539;outline-offset:2px}
+@media(max-width:360px){#app .recipes button{font-size:.85em}#app[data-step=sent] .row .btn{font-size:.88em}}
+@media(max-height:660px){#app[data-step=write] .mark{display:none}}
+@media(prefers-reduced-motion:reduce){#app *,#app *::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}

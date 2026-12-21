@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { color, mix, mx_fractal_noise_float, mx_worley_noise_float, positionLocal, normalLocal, smoothstep, float } from 'three/tsl';
 import { $, mesh, cvs, tex, tween, ease, mergeChildren } from '../core/utils.js';
-import { scene, camera, canvas } from '../core/renderer.js';
+import { scene, camera, canvas, Q } from '../core/renderer.js';
 import { reduceMotion } from '../core/env.js';
 import { tray } from './tray.js';
 import { TABLE_Y } from './kitchen.js';
@@ -15,7 +15,7 @@ import { TABLE_Y } from './kitchen.js';
 const SCALE = 1.15;
 
 // 통통한 쿠키 원반 (슈퍼타원 단면 회전체)
-function puffDisc(r, t, seg = 32) {
+function puffDisc(r, t, seg = Q.lite ? 18 : 32) {
   const pts = [];
   for (let i = 0; i <= 18; i++) {
     const a = -Math.PI / 2 + (i / 18) * Math.PI, c = Math.cos(a), s = Math.sin(a);
@@ -24,39 +24,42 @@ function puffDisc(r, t, seg = 32) {
   const g = new THREE.LatheGeometry(pts, seg); g.rotateX(Math.PI / 2); return g;
 }
 // 짤주머니로 짠 아이싱 선 (튜브)
-const pipe = (pts, r = 0.009, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed, 'centripetal'), Math.max(24, pts.length * 6), r, 7, closed);
+const pipe = (pts, r = 0.009, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed, 'centripetal'), Math.max(14, pts.length * (Q.lite ? 2 : 5)), r, Q.lite ? 5 : 7, closed);
 
 // 진저브레드 반죽: 기공 + 구움색(가장자리 진하게) + 설탕 윤기
 const ginger = new THREE.MeshStandardNodeMaterial({ roughness: 0.66 });
 {
+  if(Q.lite) ginger.colorNode = mix(color("#8f3e14"),color("#d78132"),smoothstep(0.1,0.8,normalLocal.z.abs()));
+  else {
   const n = mx_fractal_noise_float(positionLocal.mul(30), 3, 2, 0.5).mul(0.5).add(0.5);
   const pit = smoothstep(0.0, 0.16, mx_worley_noise_float(positionLocal.mul(90))).oneMinus();
   const base = mix(color('#b5652a'), color('#d08c48'), n).mul(float(1).sub(pit.mul(0.18)));
   ginger.colorNode = mix(color('#7a3a17'), base, smoothstep(0.1, 0.8, normalLocal.z.abs()));
 }
+}
 const icing = new THREE.MeshStandardMaterial({ color: '#fbf6ec', roughness: 0.34 });
 const choco = new THREE.MeshStandardMaterial({ color: '#2a140c', roughness: 0.2 });
-const cheekM = new THREE.MeshStandardMaterial({ color: '#e8988a', roughness: 0.7, transparent: true, opacity: 0.7, depthWrite: false });
-const berryM = new THREE.MeshStandardMaterial({ color: '#8e2430', roughness: 0.25 });
+const cheekM = new THREE.MeshStandardMaterial({ color: '#ff716b', roughness: 0.7, transparent: true, opacity: 0.95, depthWrite: false });
+const berryM = new THREE.MeshStandardMaterial({ color: '#d42538', roughness: 0.25 });
 const goldM = new THREE.MeshStandardMaterial({ color: '#d6a84a', roughness: 0.25, metalness: 0.2 });
 const linen = new THREE.MeshStandardMaterial({ color: '#f1e6d2', roughness: 0.95, side: THREE.DoubleSide });
 const woodM = new THREE.MeshStandardMaterial({ color: '#9b6a3c', roughness: 0.7 });
 // 니트 목도리: 버건디 바탕 + 아이보리 줄무늬 + 니트 결
 const knitT = (() => {
   const c = cvs(128, 64), g = c.getContext('2d');
-  g.fillStyle = '#8e2430'; g.fillRect(0, 0, 128, 64);
+  g.fillStyle = '#d42538'; g.fillRect(0, 0, 128, 64);
   g.fillStyle = '#f3e6d0'; for (let x = 0; x < 128; x += 32) g.fillRect(x + 20, 0, 7, 64);
   g.globalAlpha = 0.28; g.strokeStyle = '#2a0b10'; g.lineWidth = 1;
   for (let y = 0; y < 64; y += 4) for (let x = 0; x < 128; x += 4) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y + 3); g.lineTo(x + 4, y); g.stroke(); }
   const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); return t;
 })();
 const knit = new THREE.MeshStandardMaterial({ map: knitT, roughness: 1 });
-const knitRed = new THREE.MeshStandardMaterial({ color: '#8e2430', roughness: 1 });
+const knitRed = new THREE.MeshStandardMaterial({ color: '#d42538', roughness: 1 });
 
 const G = {
   body: puffDisc(0.19, 0.12), head: puffDisc(0.2, 0.13),
   limb: new THREE.CapsuleGeometry(0.06, 0.12, 6, 16),
-  eye: new THREE.SphereGeometry(0.026, 16, 12), glint: new THREE.SphereGeometry(0.008, 8, 6), cheek: new THREE.CircleGeometry(0.032, 20),
+  eye: new THREE.SphereGeometry(0.031, 16, 12), glint: new THREE.SphereGeometry(0.008, 8, 6), cheek: new THREE.CircleGeometry(0.039, 16),
   btn: new THREE.SphereGeometry(0.027, 16, 12)
 };
 G.limb.scale(1, 1, 0.62);
@@ -80,7 +83,7 @@ function makeBaker(kind) {
     [[0.46, goldM], [0.37, berryM], [0.28, goldM]].forEach(([y, m]) => { mesh(G.btn, m, body, 0, y, 0.062).scale.z = 0.6; });
     mesh(pipe(Array.from({ length: 9 }, (_, i) => [-0.12 + i * 0.03, 0.19 + (i % 2 ? 0.012 : -0.012), 0.058]), 0.008), icing, body);
   }
-  const head = new THREE.Group(); head.position.y = 0.66; body.add(head);
+  const head = new THREE.Group(); head.scale.setScalar(1.14); head.position.y = 0.69; body.add(head);
   mesh(G.head, ginger, head);
   mesh(G.headPipe, icing, head, 0, 0, 0, false);
   const eyes = [-1, 1].map((s) => {
@@ -90,15 +93,23 @@ function makeBaker(kind) {
     return e;
   });
   [-1, 1].forEach((s) => { const br = mesh(G.brow, choco, head, s * 0.068, 0.075, 0.066, false); br.rotation.z = s * -0.12; });
-  mesh(G.smile, icing, head, 0, 0, 0, false);
+  mesh(G.smile, choco, head, 0, 0, 0, false);
   [-1, 1].forEach((s) => { mesh(G.cheek, cheekM, head, s * 0.112, -0.032, 0.0675, false); });
   if (kind === 0) { // 셰프 모자: 버건디 띠 + 주름진 버섯 모양
-    const hat = new THREE.Group(); hat.position.set(0, 0.165, -0.012); hat.rotation.z = -0.1; head.add(hat);
+    const hat = new THREE.Group();
+    const leaf = new THREE.MeshStandardMaterial({color:'#0d6b46'});
+    for(const s of [-1,1]){
+      const sprig=mesh(new THREE.SphereGeometry(.036,10,6),leaf,hat,.068+s*.04,.062,.119,false);
+      sprig.scale.set(.6,1.55,.45); sprig.rotation.z=-s*.9;
+    }
+    mesh(G.btn,berryM,hat,.065,.042,.14,false);
+    mesh(G.btn,berryM,hat,.103,.029,.132,false); hat.position.set(0, 0.165, -0.012); hat.rotation.z = -0.1; head.add(hat);
     mesh(new THREE.CylinderGeometry(0.125, 0.13, 0.08, 28), linen, hat, 0, 0.02, 0);
     mesh(new THREE.TorusGeometry(0.128, 0.012, 8, 28), berryM, hat, 0, 0.0, 0).rotation.x = Math.PI / 2;
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; mesh(new THREE.SphereGeometry(0.075, 16, 12), linen, hat, Math.cos(a) * 0.07, 0.13, Math.sin(a) * 0.06); }
     mesh(new THREE.SphereGeometry(0.09, 18, 12), linen, hat, 0, 0.17, 0);
   } else { // 니트 목도리 + 술 달린 꼬리 + 골드 귀마개
+    mesh(new THREE.SphereGeometry(.06,12,8),linen,head,0,.22,0,false);
     const sc = mesh(new THREE.TorusGeometry(0.105, 0.042, 12, 28), knit, body, 0, 0.52, 0); sc.rotation.x = Math.PI / 2; sc.scale.set(1.08, 0.8, 1);
     const tail = new THREE.Group(); tail.position.set(0.075, 0.48, 0.07); tail.rotation.z = 0.28; body.add(tail);
     mesh(new THREE.BoxGeometry(0.07, 0.17, 0.028), knit, tail, 0, -0.07, 0);
@@ -129,7 +140,7 @@ export const bakers = [makeBaker(0), makeBaker(1)];
 const [A, B] = bakers;
 
 // ---------- 자리 ----------
-const TRAY_SPOT = (b, w = 2.2) => new THREE.Vector3((b.kind ? 1 : -1) * Math.min(1.48, Math.max(1.3, w / 2 + 0.22)), -0.02, -1.12);
+const TRAY_SPOT = (b, w = 2.2) => new THREE.Vector3((b.kind ? 1 : -1) * Math.min(1.31, Math.max(1.17, w / 2 + 0.1)), -0.02, -1.29);
 // 쟁반을 들 때: 양옆 테두리 바깥 식탁 위 (쟁반 중심보다 조금 앞쪽), 들어 올린 높이
 export const CARRY = { x: 2.0, dz: 0.6, y: 0.7 };
 // 오븐 앞 식탁 위 (오븐 문이 내려와도 닿지 않는 자리)
@@ -178,6 +189,8 @@ function bubbleEl(b) {
   el.innerHTML = '<span></span>'; app.appendChild(el); b.bubble = el; return el;
 }
 export function say(b, text, ms = 2600) {
+  if (app.dataset.step === 'write' || app.dataset.step === 'letter') return;
+  for (const other of bakers) if(other!==b) other.bubble?.classList.remove('on');
   const el = bubbleEl(b);
   el.firstChild.textContent = text;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -213,10 +226,13 @@ export function tapBaker(e) {
 // ---------- 매 프레임 ----------
 const head = new THREE.Vector3(), wp = new THREE.Vector3(), cr = { l: 0, t: 0, w: 1, h: 1 };
 const STRIDE = 0.075; // 한 걸음(캐릭터 좌표): 이동한 거리만큼만 다리가 움직여요
+const yHeader = y => (-y * .5 + .5) * cr.h < 223;
 export function updateBakers(dt, t, wind = 0) {
   const f = 1 - Math.exp(-dt * 9);
-  const r = canvas.getBoundingClientRect(), a = app.getBoundingClientRect();
-  cr.l = r.left - a.left; cr.t = r.top - a.top; cr.w = r.width; cr.h = r.height;
+  // 캔버스와 말풍선의 부모는 동일한 화면을 채운다.
+  if (bakers.some(b=>b.bubble?.classList.contains('on'))) {
+    cr.l = cr.t = 0; cr.w = app.clientWidth; cr.h = app.clientHeight;
+  }
   for (const b of bakers) {
     const p = b.pose, g = b.goal; g.brace = wind;
     // 실제 이동 → 걸음 (앞뒤/옆 성분 분리)
@@ -244,7 +260,7 @@ export function updateBakers(dt, t, wind = 0) {
       + Math.sin(t * 13) * 0.05 * p.talk * m + Math.sin(t * 38) * 0.012 * p.effort;
     b.body.rotation.x = -0.24 * p.brace + 0.22 * p.push + 0.12 * p.crouch - 0.06 * p.lift + Math.sin(t * 30) * 0.03 * p.brace;
     b.head.rotation.z = Math.sin(t * 1.1 + b.off) * 0.05 * m + (b.kind ? -0.08 : 0.08) * p.talk - Math.sin(phF) * 0.04 * p.walk * (1 - sk);
-    b.head.rotation.x = -0.1 * p.lift + 0.05 * step * p.walk;
+    b.head.rotation.x = (b.root.parent === tray ? -0.38 : 0) -0.1 * p.lift + 0.05 * step * p.walk;
     // 팔: 걸을 때 반대로 흔들기 / 만세 / 손 흔들기 / 밀기 / 바람막기 / 손 털기 / 들기(reach 각도)
     const sw = Math.sin(phF) * 0.5 * p.walk * (1 - sk);
     const up = p.cheer * (2.5 + Math.sin(t * 16) * 0.25);
@@ -268,11 +284,11 @@ export function updateBakers(dt, t, wind = 0) {
     // 말풍선
     const el = b.bubble;
     if (el && el.classList.contains('on')) {
-      b.head.getWorldPosition(head); head.y += 0.42;
+      b.head.getWorldPosition(head); head.y += 0.6;
       head.project(camera);
-      const vis = b.root.visible && head.z < 1 && Math.abs(head.x) < 1.05 && Math.abs(head.y) < 1.05;
+      const vis = !(app.classList.contains('land') && !b.kind && yHeader(head.y)) && b.root.visible && head.z < 1 && Math.abs(head.x) < 1.05 && Math.abs(head.y) < 1.05;
       const x = cr.l + (head.x * 0.5 + 0.5) * cr.w, y = cr.t + (-head.y * 0.5 + 0.5) * cr.h;
-      const half = el.offsetWidth / 2, W = a.width;
+      const half = el.offsetWidth / 2, W = cr.w;
       const cx = Math.min(W - 8 - half, Math.max(8 + half, x));
       const cy = Math.max(el.offsetHeight + 6, y);
       el.style.transform = `translate(${(cx - half).toFixed(1)}px, ${(cy - el.offsetHeight).toFixed(1)}px)`;

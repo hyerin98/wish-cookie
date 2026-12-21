@@ -1,3 +1,5 @@
+import { arrangeBranches, lightWall } from './evergreen.js';
+import { tablecloth } from './linen.js';
 import * as THREE from 'three/webgpu';
 import {
   positionWorld, vec2, vec3, float, mix, smoothstep, color, floor, fract, hash, sin, time, instanceIndex, mx_fractal_noise_float, mx_noise_float, abs, min, max, uv, select
@@ -13,26 +15,12 @@ import { P } from '../core/params.js';
 export const TABLE_Y = -0.08;
 export const WALL_Z = -10.2;
 const kitchen = new THREE.Group(); scene.add(kitchen);
+arrangeBranches(kitchen,TABLE_Y);
+lightWall(kitchen,WALL_Z);
 
-// ---------- 나무 식탁 (절차적 나뭇결) ----------
+// 솔잎색 타탄 식탁보
 {
-  const pw = positionWorld;
-  const W = 1.05;                                    // 판자 폭
-  const pid = floor(pw.x.div(W));
-  const lx = fract(pw.x.div(W));
-  const grain = mx_fractal_noise_float(vec3(pw.x.mul(7.0), pw.z.mul(0.45), pid.mul(13.1)), 4, 2.0, 0.55);
-  const fine = mx_noise_float(vec3(pw.x.mul(60), pw.z.mul(3), pid));
-  const rings = sin(pw.x.mul(28).add(grain.mul(7)).add(pid.mul(3))).mul(0.5).add(0.5);
-  const tint = hash(pid.add(7)).sub(0.5).mul(0.16).add(1);
-  let c = mix(color('#4d2c18'), color('#7a4a2b'), grain.mul(0.5).add(0.5).clamp(0, 1));
-  c = mix(c, color('#3b2112'), rings.pow(6).mul(0.35)).mul(tint).mul(fine.mul(0.05).add(1));
-  const seam = smoothstep(0.0, 0.012, lx).mul(smoothstep(1.0, 0.988, lx));
-  c = c.mul(mix(0.35, 1.0, seam));
-  const m = new THREE.MeshPhysicalNodeMaterial();
-  m.colorNode = c;
-  m.roughnessNode = mix(0.42, 0.7, grain.mul(0.5).add(0.5)).add(seam.oneMinus().mul(0.3));
-  m.clearcoatNode = ['high', 'ultra'].includes(Q.tier) ? float(0.25) : float(0);
-  m.clearcoatRoughnessNode = float(0.35);
+  const m = tablecloth;
   const table = mesh(new THREE.PlaneGeometry(36, 24), m, kitchen, 0, TABLE_Y, -1.5);
   table.rotation.x = -Math.PI / 2; table.castShadow = false;
 }
@@ -53,10 +41,10 @@ const WIN = { x0: -8.4, x1: -4.4, y0: 1.9, y1: 5.5 };
   const gk = smoothstep(0.008, 0.02, grout);
   const tileId = floor(tx).add(row.mul(57));
   const tileC = color('#efe2cc').mul(hash(tileId).sub(0.5).mul(0.07).add(1)).mul(mx_noise_float(vec3(pw.xy.mul(3), 1)).mul(0.03).add(1));
-  const plaster = mix(color('#cdb391'), color('#dcc5a3'), mx_fractal_noise_float(vec3(pw.xy.mul(0.8), 3), 3, 2, 0.5).mul(0.5).add(0.5));
+  const plaster = mix(color('#193457'), color('#225376'), mx_fractal_noise_float(vec3(pw.xy.mul(0.8), 3), 3, 2, 0.5).mul(0.5).add(0.5));
   const isTile = pw.y.lessThan(TILE_TOP);
   const m = new THREE.MeshStandardNodeMaterial();
-  m.colorNode = select(isTile, mix(color('#a8957d'), tileC, gk), plaster);
+  m.colorNode = select(isTile, mix(color('#a8957d'), tileC, gk), Q.lite?color('#285274'):plaster);
   // 타일 가장자리는 유약이 둥글게 말려서 살짝 더 반짝여요
   m.roughnessNode = select(isTile, mix(0.85, mix(0.12, 0.22, smoothstep(0.02, 0.08, grout)), gk), float(0.88));
   const wall = mesh(new THREE.ShapeGeometry(shape), m, kitchen, 0, 0, WALL_Z); wall.castShadow = false;
@@ -115,7 +103,7 @@ export const garland = new THREE.Group(); kitchen.add(garland);
   const fi = instanceIndex.toFloat();
   const pal = mix(color('#ffcf86'), color('#ffe9c4'), hash(fi.add(3)));
   const tw = sin(time.mul(hash(fi.add(5)).mul(1.6).add(0.5)).add(fi.mul(2.1))).mul(0.25).add(0.85);
-  bm.colorNode = pal.mul(tw).mul(6.0);
+  bm.colorNode = color('#ffb340').mul(tw).mul(6.0);
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 12, 8), bm, NB);
   const o = new THREE.Object3D();
   for (let i = 0; i < NB; i++) { const p = curve.getPointAt((i + 0.5) / NB); o.position.set(p.x, p.y - 0.07, p.z + 0.02); o.scale.set(1, 1.3, 1); o.updateMatrix(); bulbs.setMatrixAt(i, o.matrix); }
@@ -126,11 +114,11 @@ export const garland = new THREE.Group(); kitchen.add(garland);
 {
   const g = new THREE.Group(); g.position.set(0, 5.15, WALL_Z + 0.2); kitchen.add(g);
   const r = seeded(5);
-  const leafM = new THREE.MeshStandardMaterial({ color: '#2c4a2e', roughness: 0.75 });
-  const leaf2 = new THREE.MeshStandardMaterial({ color: '#3e6340', roughness: 0.7 });
+  const leafM = new THREE.MeshStandardMaterial({ emissive:'#123423',color: '#2c4a2e', roughness: 0.75 });
+  const leaf2 = new THREE.MeshStandardMaterial({ emissive:'#284632',color: '#3e6340', roughness: 0.7 });
   mesh(new THREE.TorusGeometry(0.62, 0.14, 10, 40), new THREE.MeshStandardMaterial({ color: '#203823', roughness: 0.9 }), g, 0, 0, 0, false);
   const lg = new THREE.ConeGeometry(0.05, 0.3, 5); lg.translate(0, 0.15, 0);
-  const NL = 170, leaves = [new THREE.InstancedMesh(lg, leafM, NL), new THREE.InstancedMesh(lg, leaf2, NL)];
+  const NL = Q.lite ? 66 : 170, leaves = [new THREE.InstancedMesh(lg, leafM, NL), new THREE.InstancedMesh(lg, leaf2, NL)];
   const o = new THREE.Object3D();
   leaves.forEach((im) => {
     for (let i = 0; i < NL; i++) {
@@ -141,10 +129,10 @@ export const garland = new THREE.Group(); kitchen.add(garland);
     }
     g.add(im);
   });
-  const berryM = new THREE.MeshPhysicalMaterial({ color: '#8a1b26', roughness: 0.25, clearcoat: 1 });
+  const berryM = new THREE.MeshPhysicalMaterial({ emissive:'#a20e15',color: '#c71726', roughness: 0.25, clearcoat: 1 });
   for (let i = 0; i < 16; i++) { const a = r() * Math.PI * 2, rr = 0.62 + (r() - 0.5) * 0.2; mesh(new THREE.SphereGeometry(0.045, 10, 8), berryM, g, Math.cos(a) * rr, Math.sin(a) * rr, 0.14, false); }
   // 벨벳 리본
-  const bowM = new THREE.MeshPhysicalMaterial({ color: '#7a1c27', roughness: 0.6, sheen: 1, sheenColor: new THREE.Color('#e0707c'), sheenRoughness: 0.5 });
+  const bowM = new THREE.MeshPhysicalMaterial({ emissive:'#9b121a',color: '#c92129', roughness: 0.6, sheen: 1, sheenColor: new THREE.Color('#e0707c'), sheenRoughness: 0.5 });
   for (const s of [-1, 1]) {
     const loop = mesh(new THREE.TorusGeometry(0.14, 0.045, 8, 20), bowM, g, s * 0.14, -0.6, 0.2, false); loop.scale.set(1.2, 0.75, 0.6); loop.rotation.z = s * 0.3;
     const tail = mesh(rbox(0.09, 0.36, 0.02, 0.01), bowM, g, s * 0.1, -0.8, 0.18, false); tail.rotation.z = s * 0.35;
