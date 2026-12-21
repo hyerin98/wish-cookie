@@ -1,0 +1,61 @@
+import * as THREE from 'three/webgpu';
+import { pass, mrt, output, normalView, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, uniform, renderOutput } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { ssao } from 'three/addons/tsl/display/SSAONode.js';
+import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+import { renderer, scene, camera, Q } from '../core/renderer.js';
+import { P } from '../core/params.js';
+
+// ---------------------------------------------------------------
+// 후처리
+//  (high) 노멀 프리패스 → SSAO가 간접광에만 들어가서 접촉부가 자연스럽게 어두워져요
+//  MSAA 4x → 밝은 전구·열선만 은은한 bloom → 미니어처 느낌의 얕은 심도(DOF) → AgX 톤매핑
+// ---------------------------------------------------------------
+export const pipeline = new THREE.RenderPipeline(renderer);
+export const postU = {
+  focus: uniform(6), range: uniform(P.dofRange), bokeh: uniform(P.dofBokeh),
+  bloomStrength: null, aoPass: null, bloomPass: null
+};
+export const FX = { ao: Q.ao, dof: Q.dof, bloom: true };
+
+const scenePass = pass(scene, camera, { samples: Q.msaa });
+let prePass = null, aoPass = null;
+if (Q.ao) {
+  prePass = pass(scene, camera);
+  prePass.name = 'normals';
+  prePass.transparent = false;
+  prePass.setMRT(mrt({ output: packNormalToRGB(normalView) }));
+  prePass.getTexture('output').type = THREE.UnsignedByteType;
+  const nrm = sample((uv) => unpackRGBToNormal(prePass.getTextureNode().sample(uv)));
+  aoPass = ssao(prePass.getTextureNode('depth'), nrm, camera);
+  aoPass.resolutionScale = 0.5;
+  aoPass.radius.value = P.aoRadius;
+  aoPass.intensity && (aoPass.intensity.value = P.aoIntensity);
+  postU.aoPass = aoPass;
+}
+
+export function buildOutput() {
+  scenePass.contextNode = Q.ao && FX.ao ? builtinAOContext(aoPass.getTextureNode().sample(screenUV).r) : null;
+  scenePass.needsUpdate = true;
+  let col = scenePass.getTextureNode('output');
+  if (FX.bloom) {
+    const b = bloom(col, P.bloomStrength, P.bloomRadius, P.bloomThreshold);
+    postU.bloomPass = b;
+    col = col.add(b);
+  }
+  if (FX.dof) col = dof(col, scenePass.getViewZNode(), postU.focus, postU.range, postU.bokeh);
+  pipeline.outputColorTransform = false;
+  let out = renderOutput(col);
+  if (Q.msaa === 0) out = fxaa(out);
+  pipeline.outputNode = out;
+  pipeline.needsUpdate = true;
+}
+buildOutput();
+
+export function applyPost() {
+  postU.range.value = P.dofRange; postU.bokeh.value = P.dofBokeh;
+  if (postU.bloomPass) { postU.bloomPass.strength.value = P.bloomStrength; postU.bloomPass.radius.value = P.bloomRadius; postU.bloomPass.threshold.value = P.bloomThreshold; }
+  if (aoPass) { aoPass.radius.value = P.aoRadius; if (aoPass.intensity) aoPass.intensity.value = P.aoIntensity; }
+}
+export function render() { pipeline.render(); }

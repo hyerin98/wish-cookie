@@ -1,0 +1,25 @@
+{
+  "name": "wish-cookie",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "description": "크리스마스 소원 쿠키를 굽고 링크로 보내는 Three.js WebGPU 인터랙티브 웹",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/gowun-batang": "5.3.1",
+    "@fontsource/gowun-dodum": "5.3.1",
+    "@fontsource/jua": "5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
+  }
+}

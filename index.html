@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140d0a">
+<title>Wish Cookie · 소원 쿠키 굽기</title>
+<meta name="description" content="쿠키에 소원을 적어 오븐에 굽고, 링크로 친구에게 보내요. 받는 사람은 후~ 불어 식히고 쿠키를 쪼개서 쪽지를 꺼내요.">
+<meta property="og:title" content="Wish Cookie · 소원 쿠키가 도착했어요">
+<meta property="og:description" content="오븐을 열고, 후~ 불어 식히고, 쿠키를 쪼개면 소원 쪽지가 나와요.">
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-label="밤 부엌 식탁 위의 3D 쿠키와 오븐"></canvas>
+  <canvas id="draw" aria-label="쿠키 모양을 그리는 곳"></canvas>
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark">Wish Cookie</span>
+      <span class="steps" id="steps" aria-hidden="true"></span>
+      <span class="gpu" id="gpu"></span>
+    </div>
+    <h1 id="title">소원 쿠키 굽기</h1>
+    <p id="status"></p>
+  </header>
+
+  <section class="sheet busy" id="panel" aria-live="polite"><div id="flow"></div></section>
+
+  <div id="modal" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-label="쿠키 카드">
+      <img id="png" alt="구운 소원 쿠키 카드">
+      <p id="dlmsg" class="hint"></p>
+      <div class="row"><button class="btn ghost" id="close">닫기</button><button class="btn main" id="dl">이미지 저장</button></div>
+    </div>
+  </div>
+
+  <div id="loader" role="status">
+    <div class="loader-cookie" aria-hidden="true"></div>
+    <p>오븐 예열 중</p>
+  </div>
+  <div id="err" hidden><p id="errmsg">이 브라우저에서는 3D 화면을 그릴 수 없어요.</p></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

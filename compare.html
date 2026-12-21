@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wish Cookie · 이전/새 버전 비교</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0908;color:#f6ebd9;font:14px system-ui,sans-serif}
+  .bar{display:flex;gap:12px;align-items:center;padding:10px 16px}
+  .wrap{display:flex;gap:12px;justify-content:center;height:calc(100% - 52px);padding:0 12px 12px}
+  figure{margin:0;display:flex;flex-direction:column;gap:6px;height:100%}
+  iframe{border:0;border-radius:10px;height:100%;aspect-ratio:var(--ar,9/16);background:#000}
+  select,button{font:inherit}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>이전 / 새 버전 비교</strong>
+  <label>비율 <select id="ar"><option value="9/16">9:16 (모바일)</option><option value="16/9">16:9 (PC)</option><option value="3/4">3:4 (태블릿)</option></select></label>
+  <label><input type="checkbox" id="gl"> 둘 다 WebGL</label>
+</div>
+<div class="wrap">
+  <figure><figcaption>이전 (v4 단일 HTML)</figcaption><iframe id="a" allow="microphone"></iframe></figure>
+  <figure><figcaption>새 버전</figcaption><iframe id="b" allow="microphone"></iframe></figure>
+</div>
+<script>
+  const set = () => {
+    const gl = document.getElementById('gl').checked ? '?webgl' : '';
+    document.getElementById('a').src = './legacy/index.html' + gl;
+    document.getElementById('b').src = './index.html' + (gl ? '?webgl&clean' : '?clean');
+    document.documentElement.style.setProperty('--ar', document.getElementById('ar').value);
+  };
+  document.getElementById('ar').onchange = set; document.getElementById('gl').onchange = set; set();
+</script>
+</body>
+</html>

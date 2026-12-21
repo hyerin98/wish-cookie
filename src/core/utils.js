@@ -1,0 +1,44 @@
+import * as THREE from 'three/webgpu';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { reduceMotion } from './env.js';
+
+export const $ = (id) => document.getElementById(id);
+export const FONT_ICING = 'Jua, "Gowun Dodum", sans-serif';
+
+export function seeded(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+export function cvs(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+export function tex(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
+export function softTex(inner, outer, size = 128) {
+  const c = cvs(size), g = c.getContext('2d'), r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  r.addColorStop(0, inner); r.addColorStop(1, outer); g.fillStyle = r; g.fillRect(0, 0, size, size); return tex(c);
+}
+export function mesh(geo, mat, parent, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = shadow; if (parent) parent.add(m); return m;
+}
+export const rbox = (w, h, d, r = 0.08, seg = 4) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2, h / 2, d / 2));
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const lerp = (a, b, k) => a + (b - a) * k;
+export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------- 트윈 ----------
+export const ease = (k) => k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; // cubic in-out
+export const easeOut = (k) => 1 - (1 - k) ** 3;
+export const easeIn = (k) => k * k * k;
+export const back = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
+const tweens = [];
+export function tween(dur, fn) {
+  return new Promise((res) => tweens.push({ t0: performance.now(), dur: reduceMotion ? Math.min(dur, 120) : dur, fn, res }));
+}
+export const wait = (ms) => tween(ms, () => {});
+export function tickTweens(now) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const w = tweens[i], k = Math.min(1, (now - w.t0) / w.dur);
+    w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.res(); }
+  }
+}
+export function toast(msg, ms = 2200) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms);
+}
