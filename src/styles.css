@@ -106,11 +106,11 @@ body.reel h1 { font-size: 1.95em; }
 .shape-name { text-align: center; font: 700 .95em var(--serif); color: var(--ink); margin: -.2em 0 0; }
 
 /* 아이싱 도구 */
-.tools { display: flex; align-items: center; gap: .6em; }
-.swatches { display: flex; gap: .4em; flex: 1; justify-content: space-between; }
-.sw { position: relative; width: 2.15em; height: 2.15em; border-radius: 50%; border: 0; cursor: pointer; flex: none; box-shadow: inset 0 -.25em .5em rgba(0,0,0,.18), inset 0 .2em .35em rgba(255,255,255,.45), 0 0 0 1px rgba(0,0,0,.08); transition: transform .18s var(--ease); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5em .6em; }
+.swatches { display: flex; gap: .4em; flex: 1 1 11em; min-width: 0; justify-content: space-between; }
+.sw { position: relative; width: 2.15em; min-width: 1.7em; height: auto; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; cursor: pointer; flex: 0 1 2.15em; box-shadow: inset 0 -.25em .5em rgba(0,0,0,.18), inset 0 .2em .35em rgba(255,255,255,.45), 0 0 0 1px rgba(0,0,0,.08); transition: transform .18s var(--ease); }
 .sw.on { transform: scale(1.08); box-shadow: inset 0 -.25em .5em rgba(0,0,0,.18), inset 0 .2em .35em rgba(255,255,255,.45), 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
-.sizes { display: flex; gap: .1em; padding: .2em; flex: none; border-radius: 99px; background: var(--paper-2); }
+.sizes { display: flex; gap: .1em; padding: .2em; flex: none; margin-left: auto; border-radius: 99px; background: var(--paper-2); }
 .chip { width: 2em; height: 2em; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .chip i { display: block; border-radius: 50%; background: var(--ink-2); }
 .chip.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
