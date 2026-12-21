@@ -4,8 +4,8 @@ import { renderer, scene, camera, canvas, GPU } from '../core/renderer.js';
 import { U } from '../core/params.js';
 import { reduceMotion } from '../core/env.js';
 import { SHAPES, SHAPE_KEYS, shapeSVG } from '../cookie/shapes.js';
-import { cookie, halves, ck, buildCookie, refresh, measure, pushGrids, topY, setContactShadow } from '../cookie/cookie.js';
-import { INKS, BRUSHES, TW, st, seg, strokePath, drawText, replay, snapshot, undo, spreadPass, simplify, ictx } from '../cookie/icing.js';
+import { cookie, halves, ck, buildCookie, refresh, measure, pushGrids, topY, setContactShadow, hAt, sdfAt } from '../cookie/cookie.js';
+import { INKS, BRUSHES, TW, st, seg, strokePath, drawText, replay, snapshot, undo, spreadPass, simplify, ictx, inkT } from '../cookie/icing.js';
 import { uDt, uBlowAcc, uBlowPow, uMelt, uMeltAmt } from '../fx/grids.js';
 import { steam, steamU, sugar, placeSugar, sugarStep, drops, placeDrops, meltStep, crumbs, crumbInit, crumbUpdate, pileClear, crumbU } from '../fx/particles.js';
 import { tray, cookieMount } from '../scene/tray.js';
@@ -15,12 +15,13 @@ import { encode, decode, clean, LINK_WARN } from './share.js';
 import { startMic, stopMic, micBlow, micState, micSupported } from './mic.js';
 import { layout } from './layout.js';
 import { I } from '../ui/icons.js';
+import { A, B, bakers, say, cheer, wave, hop, walkOnTray, placeOnTray, placeAtOven, tapBaker, hush, fitTray, updateBakers, trayTarget, OVEN_SPOT } from '../scene/bakers.js';
 
 cookie.position.y = -0.024; cookieMount.add(cookie);
 cookie.add(sugar, drops); tray.add(crumbs); scene.add(steam);
 
 const flow = $('flow'), panel = $('panel'), header = document.querySelector('.top');
-export const S = { step: 'boot', mode: 'send', shapeKey: 'person', letter: { m: '', to: '', fr: '' }, link: '', data: null, previewing: false, heat: 0, steamOn: 0, held: false, blowPow: 0, dirty: false };
+export const S = { step: 'boot', mode: 'send', shapeKey: 'person', letter: { m: '', to: '', fr: '' }, link: '', data: null, previewing: false, heat: 0, steamOn: 0, held: false, blowPow: 0, dirty: false, pending: false, lastFull: 0 };
 
 const setTitle = (s) => { $('title').textContent = s; };
 const setStatus = (s) => { $('status').textContent = s; };
@@ -35,32 +36,47 @@ const slipGeo = new THREE.PlaneGeometry(1.9, 0.6, 24, 1);
 const slip = mesh(slipGeo, new THREE.MeshStandardMaterial({ map: slipT, roughness: 0.85, side: THREE.DoubleSide }), tray);
 slip.visible = false;
 async function paintSlip(msg) {
-  try { await document.fonts.load('600 40px "Gowun Batang"'); } catch (e) { /* 기본 글꼴 */ }
+  try { await Promise.all([document.fonts.load('700 40px Gaegu'), document.fonts.load('600 34px Fredoka')]); } catch (e) { /* 기본 글꼴 */ }
   const g = slipC.getContext('2d');
   g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 1024, 320);
   const r = seeded(3); for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(140,110,70,${r() * 0.05})`; g.fillRect(r() * 1024, r() * 320, 2, 1); }
   g.strokeStyle = 'rgba(142,36,48,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(60, 236); g.lineTo(964, 236); g.stroke();
-  g.fillStyle = '#8e2430'; g.font = 'italic 600 34px "Cormorant Garamond", serif'; g.textAlign = 'center'; g.fillText('a wish for you', 512, 62);
+  g.fillStyle = '#8e2430'; g.font = '600 34px Fredoka, Jua, sans-serif'; g.textAlign = 'center'; g.fillText('a wish for you', 512, 62);
   g.fillStyle = '#2e211b'; g.textBaseline = 'middle';
   let size = 76; const t = msg.length > 26 ? msg.slice(0, 25) + '…' : msg;
-  g.font = `700 ${size}px "Gowun Batang", serif`;
-  while (g.measureText(t).width > 900 && size > 30) { size -= 4; g.font = `700 ${size}px "Gowun Batang", serif`; }
+  size = 84; g.font = `700 ${size}px Gaegu, Jua, sans-serif`;
+  while (g.measureText(t).width > 900 && size > 30) { size -= 4; g.font = `700 ${size}px Gaegu, Jua, sans-serif`; }
   g.fillText(t, 512, 168); slipT.needsUpdate = true;
 }
 
 // ---------- 아이싱 그리기 (쿠키 위를 직접) ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+// 쿠키 높이맵을 따라 광선을 행진시켜 닿는 점을 찾아요.
+// (3만 개 삼각형 메시에 레이캐스트하는 것보다 수십 배 가벼워서 빠르게 그려도 끊기지 않아요)
+const invM = new THREE.Matrix4(), lr = new THREE.Ray(), hp = new THREE.Vector3();
 function hitCookie(e) {
   const r = canvas.getBoundingClientRect();
   ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  return ray.intersectObjects(halves)[0] || null;
+  cookie.updateWorldMatrix(true, false); invM.copy(cookie.matrixWorld).invert();
+  lr.copy(ray.ray).applyMatrix4(invM); lr.direction.normalize();
+  const o = lr.origin, d = lr.direction, S = ck.S;
+  if (d.y >= -1e-4) return null;
+  let t0 = (0.7 - o.y) / d.y, t1 = (-0.06 - o.y) / d.y; t0 = Math.max(0, t0);
+  const above = (t) => { lr.at(t, hp); return Math.abs(hp.x) > S / 2 || Math.abs(hp.z) > S / 2 || hp.y > hAt(hp.x, hp.z); };
+  const n = 96, dt = (t1 - t0) / n; let a = t0, found = false;
+  for (let i = 1; i <= n; i++) { const b = t0 + dt * i; if (!above(b)) { found = true; t1 = b; break; } a = b; }
+  if (!found) return null;
+  for (let i = 0; i < 8; i++) { const m = (a + t1) / 2; if (above(m)) a = m; else t1 = m; }
+  lr.at(t1, hp);
+  if (Math.abs(hp.x) > S / 2 || Math.abs(hp.z) > S / 2 || sdfAt(hp.x, hp.z) <= 0) return null;
+  return { uv: { x: hp.x / S + 0.5, y: 0.5 - hp.z / S }, point: hp };
 }
 let drawing = false, last = null, curOp = null;
 canvas.addEventListener('pointerdown', (e) => {
-  if (S.step === 'crack') { if (hitCookie(e)) crack(); return; }
-  if (S.step !== 'write') return;
-  const h = hitCookie(e); if (!h) return;
+  if (S.step === 'crack') { if (hitCookie(e)) crack(); else tapBaker(e); return; }
+  if (S.step !== 'write') { if (!panel.classList.contains('busy')) tapBaker(e); return; }
+  const h = hitCookie(e); if (!h) { tapBaker(e); return; }
   e.preventDefault();
   const p = [Math.round(h.uv.x * TW), Math.round((1 - h.uv.y) * TW)];
   snapshot(); curOp = { t: 's', c: st.ink, w: st.brush, p: [...p] }; st.ops.push(curOp);
@@ -82,6 +98,7 @@ function endDraw() {
   if (!drawing) return; drawing = false;
   curOp.p = simplify(curOp.p);
   refresh(); meter();
+  if (!S.praised && st.ops.length >= 2) { S.praised = true; say(B, '우와, 솜씨 좋다!', 1800); cheer(B, 700); }
 }
 canvas.addEventListener('pointerup', endDraw); canvas.addEventListener('pointercancel', endDraw);
 
@@ -120,6 +137,7 @@ dc.addEventListener('pointerup', () => {
 // ---------- 화면 ----------
 function makeDough() {
   buildCookie(SHAPES[S.shapeKey][1]);
+  fitTray(ck.frame.w);
   sugar.visible = false; drops.visible = false;
   cookie.scale.setScalar(0.6);
   tween(620, (k) => cookie.scale.setScalar(0.6 + 0.4 * back(k)));
@@ -139,7 +157,10 @@ function doneMsg() {
 }
 
 export function show(s) {
-  S.step = s; busy(false); canvas.classList.toggle('pen', s === 'write'); canvas.classList.toggle('tap', s === 'crack');
+  dispatchEvent(new Event('wc:step'));
+  const prev = S.step;
+  S.step = s; busy(false); canvas.classList.toggle('pen', s === 'write');
+  talk(s, prev); canvas.classList.toggle('tap', s === 'crack');
   header.classList.remove('hide');
   if (s === 'shape') {
     view('shape'); steps(1); setTitle('어떤 쿠키를 구울까요?'); setStatus('');
@@ -241,10 +262,11 @@ export function show(s) {
 // ---------- 굽기 ----------
 const bakeTarget = () => { const c = Math.min(ck.coverage, 0.45); return { puff: 0.55 + c * 2.2, wide: 0.03 + c * 0.22, passes: ck.coverage < 0.12 ? 1 : Math.min(5, Math.round(1 + ck.coverage * 12)) }; };
 const IN_Y = OY + RACK;
-async function slideIn() {
+async function slideIn(onSlide) {
   await tween(700, (k) => door.rotation.x = ease(k) * Math.PI / 2);
   await tween(360, (k) => tray.position.y = easeOut(k) * (IN_Y + 0.2));
-  await tween(1400, (k) => tray.position.z = ease(k) * TZ);
+  let fired = false;
+  await tween(1400, (k) => { tray.position.z = ease(k) * TZ; if (onSlide && !fired && k > 0.42) { fired = true; onSlide(); } });
   await tween(260, (k) => tray.position.y = IN_Y + 0.2 - easeIn(k) * 0.2);
   await tween(560, (k) => door.rotation.x = (1 - ease(k)) * Math.PI / 2);
 }
@@ -256,18 +278,40 @@ async function slideOut(v) {
   await tween(360, (k) => tray.position.y = (IN_Y + 0.2) * (1 - ease(k)));
   tween(560, (k) => door.rotation.x = (1 - ease(k)) * Math.PI / 2);
 }
+// 쟁반이 식탁으로 돌아오면 다시 쟁반 위 자기 자리로 폴짝
+function hopOnTray() {
+  return Promise.all(bakers.map((b) => hop(b, trayTarget(b, ck.frame.w), { ms: 600, h: 0.55, parent: tray, local: trayTarget(b, ck.frame.w, true) })))
+    .then(() => bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.38; }));
+}
 function payload() { return { v: 1, s: S.shapeKey, f: S.shapeKey === 'free' ? SHAPES.free[1] : undefined, o: st.ops, m: S.letter.m, to: S.letter.to, fr: S.letter.fr }; }
 async function bakeSend() {
   S.step = 'bake'; busy(true); canvas.classList.remove('pen'); steps(4);
   measure();
-  view('oven'); setTitle('오븐에 넣는 중'); setStatus('');
+  setTitle('오븐에 넣는 중'); setStatus('');
   const linkP = encode(payload()).then((s) => { S.link = location.href.split('#')[0] + '#c=' + s; });
-  await slideIn();
+  // 제빵사들이 "이제 구워보자!" → 쟁반 앞쪽으로 가서 영차영차 밀어요
+  view('shape'); hush();
+  bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.3; });
+  say(A, '이제 구워보자!', 1700); cheer(A, 900); cheer(B, 900);
+  await wait(1100);
+  const front = (b) => new THREE.Vector3((b.kind ? 1 : -1) * 1.5, -0.02, 1.42);
+  await Promise.all(bakers.map((b) => walkOnTray(b, front(b), 900)));
+  bakers.forEach((b) => { b.yawGoal = Math.PI; b.goal.push = 1; });
+  say(B, '영차, 영차!', 1700);
+  await tween(700, (k) => { tray.position.z = -Math.sin(k * Math.PI * 2) * 0.03 - k * 0.05; });
+  view('oven');
+  // 쟁반이 오븐 쪽으로 반쯤 가면 옆으로 폴짝 뛰어내려 오븐 앞 식탁에 서요
+  const hopOff = () => Promise.all(bakers.map((b) => { b.goal.push = 0; return hop(b, (v) => v.copy(OVEN_SPOT(b)), { ms: 560, h: 0.35 }); }))
+    .then(() => { bakers.forEach((b) => { b.yawGoal = Math.PI + (b.kind ? -0.35 : 0.35); }); wave(A, 1600); say(A, '맛있게 구워져라~', 2200); });
+  let off;
+  await slideIn(() => { off = hopOff(); });
+  await off;
   view('bake');
+  setTimeout(() => { if (S.step === 'bake') { B.yawGoal = -0.25; say(B, '두근두근…', 1800); } }, 1600);
   setTitle('굽는 중'); setStatus('반죽이 천천히 부풀어 올라요');
   ovenHeat(1);
   const { puff: P0, wide, passes } = bakeTarget();
-  let done = 0, frameN = 0;
+  let done = 0, lastR = 0;
   placeDrops(); uMeltAmt.value = Math.min(1, ck.coverage * 3.5 + 0.15);
   await tween(reduceMotion ? 300 : 5200, (k) => {
     uMelt.value = Math.max(0, (k - 0.25) / 0.75);
@@ -276,13 +320,16 @@ async function bakeSend() {
     cookie.scale.set(1 + wide * e, 1, 1 + wide * e);
     while (done < passes && k > (done + 0.5) / passes) { spreadPass(3.5); done++; }
     if (k > 0.45) setStatus(ck.coverage > 0.22 ? '어… 아이싱이 녹아서 합쳐지고 있어요' : '구움색이 노릇하게 올라와요');
-    if (++frameN % 2 === 0 || k >= 1) { refresh(); pushGrids(true); }
+    const now = performance.now();
+    if (now - lastR > 70 || k >= 1) { lastR = now; refresh(); pushGrids(true); }
   });
   uMelt.value = 0;
   setTitle('띵!'); setStatus('다 구워졌어요'); rig.shake = 0.5;
+  bakers.forEach((b) => { b.yawGoal = (b.kind ? -1 : 1) * 0.3; cheer(b, 1200); }); say(B, '띵! 완성이다!', 1800);
   ovenHeat(0);
   await wait(650);
   await slideOut('done');
+  await hopOnTray();
   S.steamOn = 0.7; await linkP;
   placeSugar(true);
   show('sent');
@@ -295,6 +342,7 @@ export async function startReceive(d, isPreview) {
   S.step = 'loading'; busy(true); stopMic();
   S.shapeKey = d.s; if (d.s === 'free') SHAPES.free = ['나만의', d.f];
   buildCookie(SHAPES[S.shapeKey][1]);
+  hush(); placeAtOven();
   cookie.scale.setScalar(1);
   await replay(d.o, ck.frame, ck.S); st.ops = d.o.slice();
   refresh(); measure();
@@ -318,6 +366,7 @@ async function openOven() {
   ovenHeat(0.25);
   await slideOut('cool');
   ovenHeat(0);
+  await hopOnTray();
   S.heat = 1; S.steamOn = 1;
   show('cool');
 }
@@ -336,6 +385,7 @@ async function crack() {
   if (pileClear) renderer.compute(pileClear);
   renderer.compute(crumbInit); crumbs.visible = true; crumbs.castShadow = true; drops.visible = false;
   rig.shake = 0.8; setContactShadow(0.35);
+  bakers.forEach((b) => cheer(b, 1400));
   slip.visible = true;
   tween(1600, (k) => {
     const e = easeOut(k);
@@ -355,14 +405,39 @@ async function crack() {
 export function restart() {
   stopMic(); sugar.visible = false; drops.visible = false; S.mode = 'send'; S.data = null; S.steamOn = 0; S.heat = 0; ovenHeat(0);
   tray.position.set(0, 0, 0); cookie.scale.setScalar(1); resetBreak(); door.rotation.x = 0;
+  hush(); placeOnTray(); S.greeted = false; S.praised = false;
   makeDough(); show('shape');
+}
+
+// ---------- 제빵사 대사 ----------
+const SHAPE_LINES = { person: '나랑 닮았다!', star: '반짝반짝 별 쿠키!', tree: '트리 쿠키 좋아!', heart: '하트 최고야~', round: '동글동글 귀여워!', mitten: '장갑 쿠키 따뜻해 보여!', free: '직접 그린 거야? 멋지다!' };
+export function ready() { S.ready = true; talk(S.step, 'boot'); }
+function talk(s, prev) {
+  if (!S.ready) return;
+  if (s === 'shape') {
+    if (prev === 'shape') { say(B, SHAPE_LINES[S.shapeKey] || '좋아!', 1700); cheer(B, 600); return; }
+    if (!S.greeted) {
+      S.greeted = true; wave(A, 1700); say(A, '안녕! 어떤 걸 만들어볼까?', 2600);
+      setTimeout(() => { if (S.step === 'shape') say(B, '모양부터 골라줘!', 2200); }, 2300);
+    }
+  } else if (s === 'write') { if (prev !== 'letter') { say(A, '아이싱으로 꾸며보자!', 2200); } }
+  else if (s === 'letter') say(B, '쿠키 속에 몰래 쪽지를 넣자', 2400);
+  else if (s === 'sent') { wave(A, 1600); say(A, '친구한테 보내자!', 2400); }
+  else if (s === 'arrive') { wave(B, 1800); say(B, '쿠키가 도착했어!', 2400); setTimeout(() => { if (S.step === 'arrive') say(A, '오븐을 열어볼까?', 2200); }, 2100); }
+  else if (s === 'cool' && prev !== 'cool') { say(A, '앗 뜨거! 후~ 불어줘!', 2600); }
+  else if (s === 'crack') { cheer(B, 800); say(B, '이제 톡! 쪼개봐', 2400); }
+  else if (s === 'letterOpen') { say(A, '소원이 나왔다!', 2600); cheer(A, 1200); }
 }
 
 // ---------- 매 프레임 ----------
 addEventListener('keydown', (e) => { if (e.code === 'Space' && S.step === 'cool' && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); S.held = true; } });
 addEventListener('keyup', (e) => { if (e.code === 'Space') S.held = false; });
 export function updateFlow(dt, t) {
-  if (S.dirty) { S.dirty = false; refresh(); }
+  // 그리는 중: 잉크 텍스처는 매 프레임, 무거운 블러·높이 재계산은 1초에 15번만
+  if (S.dirty) {
+    S.dirty = false; inkT.needsUpdate = true;
+    if (t - S.lastFull > 0.066) { S.lastFull = t; refresh(); S.pending = false; } else S.pending = true;
+  } else if (S.pending && t - S.lastFull > 0.066) { S.lastFull = t; S.pending = false; refresh(); }
   if (S.step === 'shape' && !reduceMotion) cookie.rotation.y += (Math.sin(t * 0.6) * 0.22 - cookie.rotation.y) * 0.08;
   else cookie.rotation.y *= 0.9;
   if (S.step === 'cool') {
@@ -376,6 +451,7 @@ export function updateFlow(dt, t) {
     S.steamOn = 0.15 + S.heat * 0.85;
     if (S.heat <= 0) { cookie.rotation.z = 0; show('crack'); }
   } else S.blowPow = 0;
+  updateBakers(dt, t, S.step === 'cool' ? S.blowPow : 0);
   uDt.value = dt;
   uBlowPow.value = S.step === 'cool' ? S.blowPow : 0;
   uBlowAcc.value = S.step === 'cool' || S.step === 'crack' ? 1 - S.heat : 0;

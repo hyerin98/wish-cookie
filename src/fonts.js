@@ -1,7 +1,6 @@
-// 글꼴은 직접 번들해요 (외부 CDN 없이도 동작, 한글은 필요한 글자 묶음만 내려받아요)
-import '@fontsource/gowun-batang/400.css';
-import '@fontsource/gowun-batang/700.css';
-import '@fontsource/gowun-dodum/400.css';
+// 글꼴 (woff2만 배포): Jua(한글 전체), Gaegu(손편지), Fredoka(영문 로고)
 import '@fontsource/jua/400.css';
-import '@fontsource/cormorant-garamond/latin-500-italic.css';
-import '@fontsource/cormorant-garamond/latin-600-italic.css';
+import '@fontsource/gaegu/400.css';
+import '@fontsource/gaegu/700.css';
+import '@fontsource/fredoka/latin-500.css';
+import '@fontsource/fredoka/latin-600.css';

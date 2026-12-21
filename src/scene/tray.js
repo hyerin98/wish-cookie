@@ -7,10 +7,12 @@ import { scene } from '../core/renderer.js';
 export const tray = new THREE.Group(); scene.add(tray);
 {
   const alu = new THREE.MeshStandardNodeMaterial({ metalness: 0.85, envMapIntensity: 2.2 });
-  const brushed = mx_fractal_noise_float(vec3(positionLocal.x.mul(1.5), positionLocal.z.mul(90), 0), 2, 2, 0.5);
-  alu.colorNode = mix(color('#b9b6b0'), color('#d9d6cf'), brushed.mul(0.5).add(0.5));
-  alu.roughnessNode = brushed.mul(0.06).add(0.32);
-  mesh(rbox(3.5, 0.05, 3.5, 0.02), alu, tray, 0, -0.055, 0).castShadow = false;
+  // 헤어라인 결은 화면 픽셀보다 굵게(주파수 낮게): 너무 가늘면 카메라가 움직일 때 지지직 깜빡여요(모아레)
+  const brushed = mx_fractal_noise_float(vec3(positionLocal.x.mul(1.2), positionLocal.z.mul(14), 0), 2, 2, 0.5);
+  alu.colorNode = mix(color('#bdb9b2'), color('#d4d0c8'), brushed.mul(0.5).add(0.5));
+  alu.roughnessNode = brushed.mul(0.03).add(0.34);
+  // 바닥 윗면(-0.04)과 유산지(-0.026 ± 주름 0.004) 사이를 충분히 띄워서 z-fighting(깜빡임)이 없게
+  mesh(rbox(3.5, 0.05, 3.5, 0.02), alu, tray, 0, -0.065, 0).castShadow = false;
   // 둘레 턱
   for (const [w, d, x, z] of [[3.6, 0.08, 0, 1.76], [3.6, 0.08, 0, -1.76], [0.08, 3.6, 1.76, 0], [0.08, 3.6, -1.76, 0]]) mesh(rbox(w, 0.12, d, 0.035), alu, tray, x, -0.01, z);
   // 유산지: 살짝 구겨진 굴곡

@@ -3,12 +3,18 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { reduceMotion } from './env.js';
 
 export const $ = (id) => document.getElementById(id);
-export const FONT_ICING = 'Jua, "Gowun Dodum", sans-serif';
+export const FONT_ICING = 'Jua, sans-serif';
 
 export function seeded(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 export function cvs(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// 글자가 들어간 캔버스 텍스처: 웹폰트가 늦게 도착하면 다시 그려요
+export function fontTex(c, draw) {
+  draw(c.getContext('2d')); const t = tex(c);
+  document.fonts?.addEventListener?.('loadingdone', () => { draw(c.getContext('2d')); t.needsUpdate = true; });
+  return t;
+}
 export function tex(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
 export function softTex(inner, outer, size = 128) {
   const c = cvs(size), g = c.getContext('2d'), r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);

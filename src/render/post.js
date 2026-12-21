@@ -58,4 +58,11 @@ export function applyPost() {
   if (postU.bloomPass) { postU.bloomPass.strength.value = P.bloomStrength; postU.bloomPass.radius.value = P.bloomRadius; postU.bloomPass.threshold.value = P.bloomThreshold; }
   if (aoPass) { aoPass.radius.value = P.aoRadius; if (aoPass.intensity) aoPass.intensity.value = P.aoIntensity; }
 }
-export function render() { pipeline.render(); }
+// 한 프레임을 다른 카메라로 찍어야 할 때(카드 이미지) 루프 안에서 실행해요.
+// 루프 밖에서 그리면 같은 프레임 번호라 장면 패스가 다시 그려지지 않고 이전 화면이 찍혀요
+export const hooks = { capture: null };
+export function captureFrame(fn) { return new Promise((res) => { hooks.capture = () => res(fn()); }); }
+export function render() {
+  if (hooks.capture) { const f = hooks.capture; hooks.capture = null; f(); return; }
+  pipeline.render();
+}

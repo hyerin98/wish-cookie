@@ -24,7 +24,7 @@ Node 20 이상이 필요해요. 마이크는 **HTTPS 또는 localhost**에서만
 |---|---|
 | `?reel` | 9:16 릴스 촬영 모드 (PC에서 세로 영상 찍기, 배지 숨김, 인스타 UI 안전 영역) |
 | `?dev` | 개발용 조절 패널 (조명·AO·DOF·bloom·쿠키·아이싱·카메라). 값은 브라우저에 저장되고 "프리셋 복사"로 `src/core/params.js`에 붙여요 |
-| `?q=high\|medium\|low` | 화질 단계 고정 |
+| `?q=ultra\|high\|medium\|low` | 화질 단계 고정 (ultra = SSAO 포함, 가장 무거움) |
 | `?webgl` | WebGL2로 강제 (폴백 확인용) |
 | `?clean` | 배지 등 개발 정보 숨김 |
 | `compare.html` | 이전 버전(v4 단일 HTML)과 새 버전을 같은 비율로 나란히 비교 |

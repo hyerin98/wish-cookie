@@ -161,6 +161,20 @@ export function buildCookie(pts) {
   const idx = geo.index.array, keep = [];
   for (let i = 0; i < idx.length; i += 3) if (Math.max(sdfV[idx[i]], sdfV[idx[i + 1]], sdfV[idx[i + 2]]) > -0.04) keep.push(idx[i], idx[i + 1], idx[i + 2]);
   geo.setIndex(keep);
+  // 테두리 매끈하게: 바깥쪽 격자점을 거리장 기울기를 따라 실제 윤곽선 위로 옮겨요
+  // (그대로 두면 위에서 볼 때 격자 계단 모양이 지글지글 보여요)
+  {
+    const pa = geo.attributes.position.array, cell = S / N;
+    for (let iy = 0; iy <= N; iy++) for (let ix = 0; ix <= N; ix++) {
+      const i = iy * (N + 1) + ix, d = sdfV[i];
+      if (d > 0 || d < -0.05) continue;
+      const sx = sdfV[iy * (N + 1) + Math.min(N, ix + 1)] - sdfV[iy * (N + 1) + Math.max(0, ix - 1)];
+      const sz = sdfV[Math.min(N, iy + 1) * (N + 1) + ix] - sdfV[Math.max(0, iy - 1) * (N + 1) + ix];
+      const L = Math.hypot(sx, sz); if (L < 1e-6) continue;
+      const m = Math.min(-d, cell * 1.2);
+      pa[i * 3] += sx / L * m; pa[i * 3 + 2] += sz / L * m;
+    }
+  }
   geo.setAttribute('aSdf', new THREE.BufferAttribute(sdfV.slice(), 1));
   ck.geo = geo;
   halves.forEach((h) => { h.geometry = geo; h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); });

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { color, float, mix, positionLocal, sin, time } from 'three/tsl';
-import { mesh, rbox, cvs, tex, softTex } from '../core/utils.js';
+import { mesh, rbox, cvs, tex, softTex, fontTex } from '../core/utils.js';
 import { scene } from '../core/renderer.js';
 import { U } from '../core/params.js';
 
@@ -62,7 +62,7 @@ coil(FLOOR + 0.08); coil(FLOOR + DH - 0.14);
 // ---------- 앞쪽 조작부 ----------
 const panelY = FLOOR + DH + 0.47, front = OD / 2 + 0.03;
 function dialTex(label) {
-  const c = cvs(256), g = c.getContext('2d');
+  return fontTex(cvs(256), (g) => {
   const r = g.createRadialGradient(128, 110, 10, 128, 128, 128); r.addColorStop(0, '#fbf5e8'); r.addColorStop(1, '#e8dcc4');
   g.fillStyle = r; g.beginPath(); g.arc(128, 128, 128, 0, 7); g.fill();
   g.strokeStyle = '#3a2a22'; g.fillStyle = '#3a2a22';
@@ -72,10 +72,10 @@ function dialTex(label) {
     g.beginPath(); g.moveTo(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112); g.lineTo(128 + Math.cos(a) * (big ? 92 : 100), 128 + Math.sin(a) * (big ? 92 : 100)); g.stroke();
   }
   g.strokeStyle = '#8e2430'; g.lineWidth = 7; g.beginPath(); g.arc(128, 128, 106, -Math.PI * 0.25 - 0.55, -Math.PI * 0.25); g.stroke();
-  g.font = 'italic 600 30px "Cormorant Garamond", serif'; g.textAlign = 'center'; g.fillText(label, 128, 196);
-  g.font = '500 20px "Gowun Dodum", sans-serif';
+  g.font = '600 30px Fredoka, Jua, sans-serif'; g.textAlign = 'center'; g.fillText(label, 128, 196);
+  g.font = '500 20px Fredoka, Jua, sans-serif';
   [['50', -1.25], ['150', -0.5], ['250', 0.25]].forEach(([t, k]) => { const a = k * Math.PI; g.fillText(t, 128 + Math.cos(a) * 70, 136 + Math.sin(a) * 70); });
-  return tex(c);
+  });
 }
 export const needles = [];
 [[-1.5, 'Temp'], [-0.62, 'Bake']].forEach(([x, label]) => {
@@ -92,11 +92,13 @@ export const needles = [];
 });
 // 이름판
 {
-  const c = cvs(512, 160), g = c.getContext('2d');
-  g.fillStyle = '#7a1c27'; g.fillRect(0, 0, 512, 160);
-  g.strokeStyle = '#d8b56a'; g.lineWidth = 6; g.strokeRect(10, 10, 492, 140);
-  g.fillStyle = '#ecd29a'; g.font = 'italic 600 76px "Cormorant Garamond", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Wish Cookie', 256, 84);
-  const plate = mesh(rbox(0.96, 0.3, 0.04, 0.02), new THREE.MeshPhysicalMaterial({ map: tex(c), roughness: 0.35, clearcoat: 1 }), oven, 0.42, panelY + 0.08, front, false);
+  const c = cvs(512, 160);
+  const t = fontTex(c, (g) => {
+    g.fillStyle = '#7a1c27'; g.fillRect(0, 0, 512, 160);
+    g.strokeStyle = '#d8b56a'; g.lineWidth = 6; g.strokeRect(10, 10, 492, 140);
+    g.fillStyle = '#ecd29a'; g.font = '600 70px Fredoka, Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Wish Cookie', 256, 84);
+  });
+  const plate = mesh(rbox(0.96, 0.3, 0.04, 0.02), new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.35, clearcoat: 1 }), oven, 0.42, panelY + 0.08, front, false);
   plate.userData.tex = c;
 }
 export const lamp = mesh(new THREE.SphereGeometry(0.045, 16, 10), new THREE.MeshStandardMaterial({ color: '#3a1a10', emissive: new THREE.Color('#ff9a3c'), emissiveIntensity: 0 }), oven, 0.42, panelY - 0.2, front, false);

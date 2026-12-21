@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import {
   positionWorld, vec2, vec3, float, mix, smoothstep, color, floor, fract, hash, sin, time, instanceIndex, mx_fractal_noise_float, mx_noise_float, abs, min, max, uv, select
 } from 'three/tsl';
-import { mesh, rbox, seeded, cvs, tex, softTex } from '../core/utils.js';
+import { mesh, rbox, seeded, cvs, tex, softTex, fontTex } from '../core/utils.js';
 import { scene, Q } from '../core/renderer.js';
 import { P } from '../core/params.js';
 
@@ -227,11 +227,13 @@ export let candleLight, flame;
     pa.setXYZ(i, x * pinch * (1 + Math.sin(y * 9 + x * 3) * 0.02), y + 0.42, z * pinch * 0.8);
   }
   geo.computeVertexNormals();
-  const c = cvs(512, 256), x = c.getContext('2d'); x.fillStyle = '#e9dcc3'; x.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 4000; i++) { x.fillStyle = `rgba(120,95,60,${Math.random() * 0.06})`; x.fillRect(Math.random() * 512, Math.random() * 256, 2, 1); }
-  x.fillStyle = '#7a1c27'; x.font = '600 54px "Cormorant Garamond", serif'; x.textAlign = 'center'; x.fillText('FLOUR', 256 + 128, 150);
-  x.fillStyle = 'rgba(122,28,39,.8)'; x.fillRect(256 + 40, 170, 176, 3);
-  const sack = mesh(geo, new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.95 }), g);
+  const sackT = fontTex(cvs(512, 256), (x) => {
+    const r = seeded(11); x.fillStyle = '#e9dcc3'; x.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 4000; i++) { x.fillStyle = `rgba(120,95,60,${r() * 0.06})`; x.fillRect(r() * 512, r() * 256, 2, 1); }
+    x.fillStyle = '#7a1c27'; x.font = '600 54px Fredoka, sans-serif'; x.textAlign = 'center'; x.fillText('FLOUR', 256 + 128, 150);
+    x.fillStyle = 'rgba(122,28,39,.8)'; x.fillRect(256 + 40, 170, 176, 3);
+  });
+  const sack = mesh(geo, new THREE.MeshStandardMaterial({ map: sackT, roughness: 0.95 }), g);
   mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.1, 16), new THREE.MeshStandardMaterial({ color: '#8b6a45', roughness: 0.9 }), g, 0, 1.33, 0);
   sack.castShadow = true;
 }

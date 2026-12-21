@@ -1,12 +1,12 @@
 import { $ } from '../core/utils.js';
 import { FLAGS } from '../core/env.js';
-import { renderer } from '../core/renderer.js';
+import { renderer, fitPixelRatio } from '../core/renderer.js';
 import { setFree } from '../scene/camera.js';
 
 // 화면 비율에 따라 UI 배치(세로/가로/릴스)를 정하고, 3D가 차지할 빈 영역을 카메라에 알려줘요
 const app = $('app'), header = document.querySelector('.top'), panel = $('panel');
 export const L = { W: 1, H: 1, land: false };
-let lastW = 0, lastH = 0;
+let lastW = 0, lastH = 0, lastPR = 0;
 if (FLAGS.reel) document.body.classList.add('reel');
 if (FLAGS.clean) document.body.classList.add('clean');
 
@@ -24,7 +24,8 @@ export function layout(snap = false) {
   const land = !FLAGS.reel && W / H > 1.05 && W >= 720;
   app.classList.toggle('land', land);
   L.W = W; L.H = H; L.land = land;
-  if (W !== lastW || H !== lastH) { renderer.setSize(W, H, false); lastW = W; lastH = H; }
+  const ratio = fitPixelRatio(W, H);
+  if (W !== lastW || H !== lastH || ratio !== lastPR) { renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); lastW = W; lastH = H; lastPR = ratio; }
 
   const a = app.getBoundingClientRect();
   const hr = header.getBoundingClientRect();
