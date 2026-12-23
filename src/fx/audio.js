@@ -115,6 +115,7 @@ export function setDuck(d) { if (d === duck) return; duck = d; applyGain(); }
 // ---------- 효과음 ----------
 let lastInk = 0;
 export function sfx(kind, arg = 0) {
+  window.__sfxHook?.(kind, arg); // 영상 촬영 도구가 효과음 시점을 기록할 때만 씀
   if (!ctx || muted || ctx.state !== 'running') return;
   const t = ctx.currentTime;
   if (kind === 'talk') {
